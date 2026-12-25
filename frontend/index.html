@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorkLens</title>
+<link rel="stylesheet" href="vendor/xterm.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/development.css">
+</head>
+<body>
+<div id="bg"></div>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<dialog id="quit" aria-labelledby="qt"></dialog>
+<div id="toast" role="status"></div>
+<script src="vendor/xterm.js"></script>
+<script src="vendor/addon-fit.js"></script>
+<!-- in this order: core first, main last -->
+<script src="js/core/icons.js"></script>
+<script src="js/core/base.js"></script>
+<script src="js/core/server.js"></script>
+<script src="js/core/look.js"></script>
+<script src="js/core/dialog.js"></script>
+<script src="js/core/terminal.js"></script>
+<script src="js/core/topbar.js"></script>
+<script src="js/core/draw.js"></script>
+<script src="js/shared/editor.js"></script>
+<script src="js/shared/skills.js"></script>
+<script src="js/shared/runbot.js"></script>
+<script src="js/shared/server_tab.js"></script>
+<script src="js/reviews/list.js"></script>
+<script src="js/reviews/tabs.js"></script>
+<script src="js/reviews/diff.js"></script>
+<script src="js/reviews/page.js"></script>
+<script src="js/reviews/claude.js"></script>
+<script src="js/reviews/new.js"></script>
+<script src="js/reviews/fill.js"></script>
+<script src="js/development/state.js"></script>
+<script src="js/development/tabs.js"></script>
+<script src="js/development/commit.js"></script>
+<script src="js/development/page.js"></script>
+<script src="js/development/new.js"></script>
+<script src="js/settings/cards.js"></script>
+<script src="js/settings/page.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

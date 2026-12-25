@@ -1,0 +1,199 @@
+'use strict';
+// The cards in Settings.
+
+const ghView = {
+  none: () =>
+    `<p>Not connected. Connect to read private PRs and earlier comments.</p>${S.gh.error ? `<p class="bad">${E(S.gh.error)}</p>` : ''}<div class="row" style="margin-top:10px">${B('ghlogin', 'Connect GitHub (read only)', '', 'p')}</div>`,
+  ok: () =>
+    `<p><b class="ok">Connected</b> as ${E(S.gh.user)}</p>${S.gh.rights == 'write' ? `<div class="note" role="status"><b>Warning: this token has write access</b> (${E(S.gh.scopes.join(', '))}).<br>WorkLens does not use it: the app only reads from GitHub. But anyone who gets this token could change things in your name, so a read-only token is safer.</div>` : `<p class="mut">WorkLens only reads from GitHub.${S.gh.rights == 'unknown' ? ' GitHub does not tell apps whether this kind of token can also write. If you gave it write access, WorkLens does not use it, but a read-only token is safer.' : ''}</p>`}<div style="margin:8px 0 14px">${R.map(
+      r => {
+        const a = S.gh.access?.[r];
+        return `<div class="sk" style="grid-template-columns:110px minmax(0,1fr) auto"><b>${r}</b><code>${E(S.repos.find(x => x.name == r).slug)}</code><span class="${a == 'ok' ? 'ok' : a ? 'bad' : 'mut'}">${a == 'ok' ? 'Can read PRs' : E(a || 'Not tested')}</span></div>`;
+      },
+    ).join(
+      '',
+    )}</div><div class="row">${B('ghtest', 'Test connection')}${B('ghcancel', 'Disconnect')}</div><p class="mut" style="margin-top:10px">Disconnect removes the token from this computer. To cancel it on GitHub too, delete it under Settings, Developer settings, Personal access tokens.</p>`,
+};
+
+const setRunbot = () => {
+  const s = S.settings;
+  return `<p class="mut">Shows the build results of your tasks and reviews. The API is public and read only, so it needs no key.</p><p style="margin:8px 0">${s.runbotApi ? '<b class="ok">On</b>' : '<b class="warn">Off</b>'}</p><label class="f" for="api">API address<input type="text" id="api" value="${E(s.runbotApi)}" placeholder="${E(S.runbotDefault)}" spellcheck="false"></label><p class="mut" style="margin-top:6px">Leave it empty to turn this off. WorkLens sends only branch names and PR numbers to this address.</p>
+<label class="f" for="every" style="margin-top:14px">Check builds<select id="every" style="width:auto;justify-self:start">${[
+    [2, 'every 2 minutes'],
+    [5, 'every 5 minutes'],
+    [15, 'every 15 minutes'],
+    [0, 'only when I ask'],
+  ]
+    .map(([v, l]) => `<option value="${v}" ${s.runbotMin == v ? 'selected' : ''}>${l}</option>`)
+    .join(
+      '',
+    )}</select></label><label class="sk" style="border:0;margin-top:6px"><input type="checkbox" id="bell" ${s.runbotBell ? 'checked' : ''}><span>Notify me when a build fails or all builds are done<br><span class="mut">Once for each push, not at every check. Known errors do not count as failed.</span></span></label><div class="row" style="margin-top:8px">${Bi('rbtest', 'Save and test', '', 'p', P.check)}${Bi('rbsample', 'Show a sample notification', '', '', P.chat)}${s.runbotApi == S.runbotDefault ? '' : Bi('rbreset', 'Use the Odoo Runbot', '', '', P.undo)}</div>`;
+};
+
+const setEditor = () => {
+  const s = S.settings;
+  return `<p class="mut">The Open editor button opens a review or task in this editor, with the code of all its repositories. Only editors found on this computer are listed.</p>${s.editor != 'other' && !S.editors.some(e => e.found && e.cmd == s.editor) ? `<p class="warn" style="margin-top:8px">${E(edName())} is not on this computer. Choose another editor.</p>` : ''}<div role="radiogroup" aria-label="Editor">${S.editors
+    .filter(e => e.found)
+    .map(
+      e =>
+        `<label class="sk ed"><input type="radio" name="ed" id="ed-${e.cmd}" value="${e.cmd}" ${s.editor == e.cmd ? 'checked' : ''}><span><b>${e.name}</b>${e.cmd == 'code' ? ' <span class="mut">Default</span>' : ''}</span></label>`,
+    )
+    .join(
+      '',
+    )}<label class="sk ed"><input type="radio" name="ed" id="ed-other" value="other" ${s.editor == 'other' ? 'checked' : ''}><span><b>Another editor</b><br><span class="mut">Any program you can start from the terminal</span></span></label></div>${s.editor == 'other' ? `<label class="f" for="edcmd" style="margin-top:12px">Command<input type="text" id="edcmd" placeholder="For example: gedit" value="${E(s.editorCmd)}"></label><p class="mut" style="margin:6px 0 10px">WorkLens adds the task's folder at the end.</p>${Bi('edsave', 'Save command', '', '', P.save)}` : ''}<div class="row" style="margin-top:14px">${Bi('dedtest', 'Try it', '', '', P.out)}</div>`;
+};
+
+const setEnding = () =>
+  `<p class="mut">WorkLens suggests a branch name from the target and the short name of a task, such as <code>master-split-bill-by-guest${S.settings.ending ? '-' + E(S.settings.ending) : ''}</code>. You can always change it, and WorkLens asks before it makes a branch.</p><label class="f" for="ending" style="margin:12px 0">Ending for every suggestion (optional)<input type="text" id="ending" value="${E(S.settings.ending)}" placeholder="For example your initials" spellcheck="false"></label>${Bi('endsave', 'Save', '', '', P.save)}`;
+
+// Settings: groups in the menu on the left, one card for each setting.
+// [id, name, icon, what is in it, cards as [title, extra words to find it by, content]]
+const SETS = () => {
+  const s = S.settings;
+  return [
+    ['general', 'General', P.gear, 'Editor', [['Editor', 'vs code vscode codium sublime cursor pycharm zed open command', setEditor()]]],
+    [
+      'connect',
+      'Connections',
+      P.link,
+      'GitHub, Chrome and Runbot',
+      [
+        ['GitHub', 'token connect sign in login access permission', `${ghView[S.gh.state]()}`],
+        [
+          'Chrome extension',
+          'fill comments setup load unpacked key',
+          `<p class="mut">Fills your comments into the PR and reuses the PR tab that is already open. It never submits anything.</p><p style="margin:8px 0">${S.extSeen ? '<b class="ok">Connected.</b> Nothing to do here. It updates itself together with WorkLens.' : '<b class="warn">Not connected since WorkLens started.</b> If you loaded it before, open Chrome first. Otherwise follow these steps once.'}</p>
+<p class="mut">WorkLens already made the extension's files and its secret key on this computer, and keeps them up to date. You only show Chrome where they are, once on each computer.</p>
+${S.extSeen ? `<details class="help"><summary>How to set it up in another Chrome profile</summary>${extSteps()}</details>` : extSteps()}${extHelp()}<div class="row" style="margin-top:10px">${B('extension', 'Show the folder')}</div><p class="mut" style="margin-top:10px">Do not share that folder: the key in it belongs to this computer. On another computer, install WorkLens there and it makes its own.</p>`,
+        ],
+        ['Runbot', 'builds api address status notification notify check ci', setRunbot()],
+      ],
+    ],
+    [
+      'reviews',
+      'Reviews',
+      P.look,
+      'New code, repositories and folders',
+      [
+        [
+          'Checking for new code',
+          'poll interval minutes notification closed pr update refresh',
+          `<p class="mut">WorkLens asks GitHub whether a PR has new commits. Your worktrees only change when you fetch.</p><div class="row"><label for="poll">Check</label><select id="poll" style="width:auto">${[
+            [1, 'every minute'],
+            [5, 'every 5 minutes'],
+            [15, 'every 15 minutes'],
+            [0, 'only when I ask'],
+          ]
+            .map(o => `<option value="${o[0]}" ${o[0] == s.pollMin ? 'selected' : ''}>${o[1]}</option>`)
+            .join('')}</select>${B('checknow', 'Check now')}</div>`,
+        ],
+        [
+          'Repositories',
+          'repo add remove community enterprise upgrade',
+          `<p class="mut">Reviews can have a PR in each of these. Repositories you add are checked out only when a review has a PR in them.</p>${working(S.job)}<div style="margin:8px 0 14px">${S.repos.map(x => `<div class="sk" style="grid-template-columns:150px minmax(0,1fr) auto;align-items:center"><b>${E(x.name)}</b><code>${E(x.slug)}</code>${CORE.includes(x.name) ? '<span class="mut">Always there</span>' : B('repodel', 'Remove', x.name, 'q')}</div>`).join('')}</div>${B('repoadd', 'Add repository', '', '', S.job ? 'disabled' : '')}`,
+        ],
+        [
+          'Folders',
+          'path root python odoo server worktree',
+          `<div class="g"><label class="f" for="root">Odoo folder (holds community, enterprise and upgrade)<input type="text" id="root" value="${E(s.root)}"></label><label class="f" for="python">Python for the Odoo server<input type="text" id="python" value="${E(s.python)}"></label></div>${B('folders', 'Save folders')}`,
+        ],
+      ],
+    ],
+    ['dev', 'Development', CODE, 'Branch names', [['Branch names', 'ending suffix initials suggestion create', setEnding()]]],
+    [
+      'looks',
+      'Appearance',
+      P.cols,
+      'Colour and background',
+      [
+        [
+          'Colour',
+          'color theme accent teal blue dark light',
+          `<p class="mut">Used for the top bar, main buttons and selected items.</p><div class="row">${COL.map(([n, h]) => B('accent', `<span class="dot" style="background:${h}"></span>${n}`, h, '', `aria-pressed="${h == s.accent}"`)).join('')}<label class="row" for="accent"><input type="color" id="accent" value="${E(s.accent)}">Custom colour</label></div><p class="mut" style="margin:12px 0">Very light custom colours are darkened so white text stays readable.</p>`,
+        ],
+        [
+          'Background',
+          'picture image photo pattern strength theme reset',
+          `<p class="mut">Ready-made designs follow your colour and theme. Text areas stay mostly solid so code is easy to read.</p><div class="bgs">${BG.map(b => thumb(b[0], b[1])).join('')}${s.hasPhoto ? thumb('photo', 'Your picture') : ''}</div><div class="g"><label class="f" for="bgfile">Use your own picture<input type="file" id="bgfile" accept="image/*"></label><label class="f" for="bgstr"><span>Strength: <span id="strv">${s.bgStr}</span>%</span><input type="range" id="bgstr" min="5" max="40" value="${s.bgStr}"></label></div>${B('lookreset', 'Reset appearance')}`,
+        ],
+      ],
+    ],
+    [
+      'space',
+      'Storage',
+      P.bin,
+      'Free up space',
+      [
+        [
+          'Leftovers',
+          'delete clean space disk free storage',
+          `${S.leftovers ? `<p class="mut">Conversations and outputs of reviews that you removed with an older version of WorkLens.</p>${B('leftdel', 'Delete leftovers')}` : '<p class="mut">Nothing to clean up. Removing a review already deletes everything that was made for it.</p>'}`,
+        ],
+      ],
+    ],
+  ];
+};
+
+Object.assign(A, {
+  ghlogin() {
+    dlg(
+      `<h2>Connect GitHub (read only)</h2><ol style="padding-left:20px;margin:10px 0;display:grid;gap:12px"><li>Open GitHub. The form is already filled in.<div class="row" style="margin:8px 0">${B('ghopen', 'All odoo repositories', 'private', 'p')}${B('ghopen', 'Community only', 'public')}</div><span class="mut">For all, choose <b>All repositories</b> or only the ones you review, and check that Pull requests says <b>Read-only</b>. The odoo organization may have to approve it first.</span></li><li>Press <b>Generate token</b> on GitHub and copy it.</li><li><label class="f" for="ghtok">Paste the token here<input type="password" id="ghtok" autocomplete="off" spellcheck="false" ></label><span class="mut">You can also paste a token you already have. If it has write access you see a warning, and WorkLens does not use that access.</span></li></ol><p class="mut">It is saved on this computer in a file only your user can read. Claude's sandbox does not get it.</p>${ERR}${buttons('ghsave', 'Connect')}`,
+    );
+  },
+  async ghsave() {
+    try {
+      await post('gh-login', { text: $('#ghtok').value });
+      A.close();
+      await refresh();
+      toast(S.gh.rights == 'write' ? 'GitHub connected. This token has write access, but WorkLens only reads.' : 'GitHub connected. WorkLens only reads.');
+    } catch (e) {
+      formErr(e);
+    }
+  },
+  ghopen(v) {
+    act('gh-open', { text: v });
+  },
+  ghcancel() {
+    act('gh-cancel');
+  },
+  ghtest() {
+    act('gh-test', {}, 'Testing');
+  },
+  extcopy() {
+    act('copy', { text: S.extPath }, 'Path copied');
+  },
+  exturl() {
+    act('copy', { text: 'chrome://extensions' }, 'Address copied. Paste it in Chrome');
+  },
+  extension() {
+    act('extension');
+  },
+  async folders() {
+    if (await act('settings', { settings: { root: $('#root').value.trim(), python: $('#python').value.trim() } }, 'Saved')) refresh();
+  },
+  rbtest() {
+    const v = $('#api').value;
+    act('runbot-set', { text: v, num: +$('#every').value, value: $('#bell').checked }).then(r => {
+      if (r) {
+        toast(v.trim() ? 'Runbot answered. Saved.' : 'Runbot status is off');
+        refresh();
+      }
+    });
+  },
+  rbsample() {
+    act('runbot-sample', {}, 'Sample sent');
+  },
+  rbreset() {
+    $('#api').value = S.runbotDefault;
+    A.rbtest();
+  },
+  async edsave() {
+    if (await act('settings', { settings: { editorCmd: $('#edcmd').value } }, 'Saved')) refresh();
+  },
+  async endsave() {
+    if (await act('settings', { settings: { ending: $('#ending').value } }, 'Saved')) refresh();
+  },
+  leftdel() {
+    act('leftovers', {}, 'Leftovers deleted');
+  },
+});

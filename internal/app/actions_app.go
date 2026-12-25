@@ -1,0 +1,130 @@
+package app
+
+import (
+	"errors"
+	"path/filepath"
+	"strings"
+	"time"
+	"worklens/internal/github"
+)
+
+// doApp handles the buttons that do not belong to one review: new reviews,
+// skills, repositories and everything in Settings.
+func (a *App) doApp(action string, q req) (any, error) {
+	switch action {
+	case "create":
+		rb, err := checkRunbot(q.New.Runbot)
+		if err != nil {
+			return nil, err
+		}
+		q.New.Runbot = rb
+		n := 0
+		for _, repo := range repoNames() {
+			x, err := parsePR(repo, q.New.PRs[repo])
+			if err != nil {
+				return nil, err
+			}
+			n += x
+		}
+		if n == 0 {
+			return nil, errors.New("enter at least one PR link or number")
+		}
+		return nil, a.job("", func(step func(string)) error {
+			name, err := a.create(q.New, step)
+			if err != nil {
+				return err
+			}
+			a.send("created", name)
+			if a.ghUser() != "" {
+				_ = a.loadComments(name)
+			}
+			return nil
+		})
+	case "match":
+		return a.match(q.Repo, q.Num)
+	case "quit-asked": // the window shows the question
+		a.mu.Lock()
+		a.asked = true
+		a.mu.Unlock()
+	case "quit":
+		if a.Quit == nil {
+			return nil, errors.New("this version has no window to close")
+		}
+		go func() { time.Sleep(150 * time.Millisecond); a.Quit() }() // after this answer is sent
+	case "check-now":
+		go func() {
+			if a.checkNow(true) == 0 {
+				a.toast("No new code")
+			}
+		}()
+	case "open-build":
+		api := a.st.settings().RunbotAPI
+		if q.Num <= 0 || api == "" {
+			return nil, errors.New("that build cannot be opened")
+		}
+		return nil, openChrome(buildPage(api, q.Num))
+	case "runbot-set":
+		api, err := checkAPI(q.Text)
+		if err != nil {
+			return nil, err
+		}
+		if api != "" {
+			if _, err := askRunbot(api, []string{"master"}, nil); err != nil {
+				return nil, err
+			}
+		}
+		err = a.st.edit(func(s *State) error {
+			s.Settings.RunbotAPI, s.Settings.RunbotMin, s.Settings.RunbotBel = api, min(120, max(0, q.Num)), q.Value
+			return nil
+		})
+		a.changed()
+		if err == nil && api != "" {
+			go func() { _ = a.checkBuilds("", false) }()
+		}
+		return nil, err
+	case "runbot-sample":
+		a.notifyOpen("Runbot failed: Sample task", "Community Run: this is only an example.", "", "bot")
+	case "copy":
+		return nil, copyText(q.Text)
+	case "leftovers":
+		err := a.deleteLeftovers()
+		a.changed()
+		return nil, err
+	case "skill-save":
+		err := a.saveSkill(q.Name, q.Text)
+		a.changed()
+		return nil, err
+	case "skill-add":
+		err := a.addSkill(q.From, q.Name, strings.TrimSpace(q.Text))
+		a.changed()
+		return nil, err
+	case "skill-check":
+		return nil, a.job("", func(step func(string)) error {
+			step("Checking the skills for updates")
+			return a.checkSkills()
+		})
+	case "skill-update":
+		return nil, a.updateSkills(q.Name)
+	case "gh-login":
+		return nil, a.ghConnect(q.Text)
+	case "gh-open":
+		return nil, openChrome(github.TokenPage(q.Text == "private"))
+	case "gh-cancel":
+		return nil, a.ghDisconnect()
+	case "gh-test":
+		go func() { a.ghRefresh(); a.ghTest() }()
+	case "settings":
+		err := a.st.edit(func(s *State) error { return setSettings(&s.Settings, q.Settings) })
+		a.changed()
+		return nil, err
+	case "repo-remove":
+		err := a.removeRepo(q.Repo)
+		a.changed()
+		return nil, err
+	case "extension":
+		return nil, spawn("", "xdg-open", filepath.Join(a.dir, "chrome-extension"))
+	default:
+		return nil, errors.New("unknown action")
+	}
+	return nil, nil
+}

@@ -1,0 +1,155 @@
+'use strict';
+// Talking to the program, and hearing from it.
+
+let tt;
+
+const toast = (t, err) => {
+  const e = $('#toast');
+  e.textContent = t;
+  e.className = err ? 'err' : '';
+  const d = $('#dlg');
+  (d.open ? d : document.body).append(e);
+  clearTimeout(tt);
+  tt = setTimeout(
+    () => {
+      e.textContent = '';
+    },
+    err ? 9000 : 4000,
+  );
+};
+
+async function get(u) {
+  const r = await fetch(u),
+    j = await r.json();
+  if (!r.ok) throw Error(j.error);
+  return j;
+}
+
+// where the changes of a review or task come from: all files, or one of them whole
+const diffUrl = (name, repo, path) =>
+  '/api/diff?review=' + encodeURIComponent(name) + (repo ? `&repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}` : '');
+
+async function post(action, body = {}) {
+  const r = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw Error(j.error);
+  return j;
+}
+
+const act = async (action, body, ok) => {
+  try {
+    await flush();
+    const r = await post(action, body);
+    if (ok) toast(ok);
+    return r ?? true;
+  } catch (e) {
+    toast(UPPER(e.message), true);
+  }
+};
+
+const onW = (action, more, ok) => act(action, { review: W().name, ...more }, ok);
+
+// text is saved shortly after you stop typing; the view does not refresh until then
+let waiting = new Map();
+
+let saveT;
+
+const later = (key, f) => {
+  waiting.set(key, f);
+  clearTimeout(saveT);
+  saveT = setTimeout(flush, 600);
+};
+
+async function flush() {
+  clearTimeout(saveT);
+  const l = [...waiting.values()];
+  waiting.clear();
+  for (const f of l)
+    try {
+      await f();
+    } catch (e) {
+      toast(e.message, true);
+    }
+}
+
+let last = '';
+
+let busy = false;
+
+let again = false;
+
+async function refresh() {
+  if (busy) {
+    again = true;
+    return;
+  }
+  busy = true;
+  try {
+    if (waiting.size) await flush();
+    const s = await get('/api/state'),
+      t = JSON.stringify(s);
+    if (!waiting.size && t != last) {
+      last = t;
+      S = s;
+      R = s.repos.map(x => x.name);
+      look();
+      draw();
+    }
+  } catch (e) {
+    toast(e.message, true);
+  }
+  busy = false;
+  if (again) {
+    again = false;
+    refresh();
+  }
+}
+
+let rt;
+
+function listen() {
+  const es = new EventSource('/api/events');
+  es.onopen = refresh;
+  es.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.type == 'toast') toast(d.text);
+    if (d.type == 'error') toast(UPPER(d.text), true);
+    if (d.type == 'oldext') oldExt();
+    if (d.type == 'quit') askQuit();
+    if (d.type == 'noext') noExt(d.text == 'one');
+    if (d.type == 'task') {
+      U.dw = d.text;
+      U.page = 'dev';
+      mem(d.text).tab = '';
+      toast('The task is ready');
+    }
+    if (d.type == 'goto') {
+      const [n, t] = d.text.split(' ');
+      if (S?.tasks.some(x => x.name == n)) {
+        U.page = 'dev';
+        U.dw = n;
+        mem(n).tab = t;
+      } else if (S?.reviews.some(x => x.name == n)) {
+        U.page = 'work';
+        U.w = n;
+        U.tab = t;
+        U.full = false;
+      }
+      draw();
+    }
+    if (d.type == 'messages') {
+      const x = JSON.parse(d.text);
+      Object.assign(mem(x.review).msgs, x.messages);
+      toast('Claude wrote the commit message');
+      draw();
+    }
+    if (d.type == 'created') {
+      U.w = d.text;
+      U.page = 'work';
+      U.tab = 'findings';
+      toast(`${d.text} is checked out`);
+    }
+    clearTimeout(rt);
+    rt = setTimeout(refresh, 80);
+  };
+}

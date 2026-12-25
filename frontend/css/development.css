@@ -1,0 +1,407 @@
+/* The Development page, Runbot, the draggable top bar. Loaded after base.css, and it changes a few of its rules. */
+.navs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.navs button {
+  touch-action: none;
+  user-select: none;
+}
+.navs .dr {
+  background: #ffffff40 !important;
+  box-shadow: 0 4px 14px #0006;
+  cursor: grabbing;
+  outline: 1.5px dashed #fff9;
+}
+.drg,
+.drg * {
+  cursor: grabbing !important;
+}
+.cnt {
+  background: var(--sel);
+  border-radius: 99px;
+  padding: 1px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-left: 4px;
+}
+.tg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.tg.no {
+  opacity: 0.55;
+  cursor: default;
+}
+.tg input {
+  appearance: none;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border-radius: 99px;
+  background: var(--mut);
+  position: relative;
+  cursor: inherit;
+  transition: background 0.15s;
+}
+.tg input::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: translate 0.15s;
+}
+.tg input:checked {
+  background: var(--good);
+}
+.tg input:checked::after {
+  translate: 16px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg input,
+  .tg input::after {
+    transition: none;
+  }
+}
+.lt.old {
+  opacity: 0.45;
+}
+.ti > [data-a='dw'] {
+  padding-right: 44px !important;
+}
+.kd {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+}
+.kd ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+.kd p {
+  margin: 4px 0;
+}
+@media (max-width: 860px) {
+  aside .list .ti [data-a='dw'] {
+    width: 100%;
+  }
+}
+.crs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 12px 28px;
+  margin-top: 8px;
+}
+.cr {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.cr .row {
+  margin-top: 0 !important;
+}
+.cr select {
+  text-overflow: ellipsis;
+}
+.cr textarea {
+  line-height: 1.45;
+}
+.cr .go .mut {
+  flex: 1 1 160px;
+  font-size: 13px;
+}
+@media (min-width: 1100px) {
+  .one .cr {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 28px;
+  }
+  .one .cr > .row:first-child {
+    grid-column: 1/-1;
+  }
+  .one .ms {
+    grid-column: 2;
+    grid-row: 2/4;
+  }
+  .one .to,
+  .one .go {
+    grid-column: 1;
+  }
+  .one .go {
+    align-self: start;
+  }
+}
+.cl {
+  border-bottom: 1px solid var(--rule);
+}
+.cl summary {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.cl summary:hover {
+  color: var(--link);
+}
+.qk {
+  margin-top: 4px;
+}
+.qk .qr {
+  flex-wrap: nowrap;
+  margin: 6px 0;
+}
+.qk .qr input {
+  flex: 1;
+}
+.on1 {
+  background: var(--sel);
+  border-radius: 8px;
+  padding: 4px 6px 4px 12px;
+  margin-top: 6px;
+}
+.on1 code {
+  flex: 1;
+}
+.ln {
+  cursor: pointer;
+}
+.ln:hover,
+.ln.sel {
+  box-shadow: inset 3px 0 var(--link);
+}
+main .ln[aria-pressed='true'] {
+  background: var(--sel);
+}
+.pf .row button {
+  min-height: 34px;
+  padding-block: 3px;
+}
+.fr .tr {
+  flex: none;
+  width: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--mut);
+  display: grid;
+  place-items: center;
+}
+.fr .tr:hover {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+main .fr .tr svg {
+  margin: 0;
+}
+aside .list :is([data-a='dw'], [data-a='w']) {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 11px;
+  align-items: start;
+}
+.lt {
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+.lt svg {
+  display: block;
+}
+.lt.red {
+  background: #c62828;
+  color: #fff;
+}
+.lt.yel {
+  background: #f5b324;
+  color: #2a1b00;
+}
+.lt.gre {
+  background: #1f7a3d;
+  color: #fff;
+}
+.lt.off {
+  border: 1.5px dashed var(--mut);
+  color: var(--mut);
+}
+.sk.bb {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+.bb .tag {
+  margin: 0;
+}
+.bb .row {
+  flex-wrap: nowrap;
+}
+.bb button {
+  min-height: 32px;
+}
+label.sk.ed {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.ed.off {
+  opacity: 0.6;
+  cursor: default;
+}
+input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--teal);
+  margin: 0;
+}
+.drop {
+  border: 1px dashed var(--mut);
+  border-radius: 12px;
+  padding: 12px;
+}
+.atts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.atts:not(:empty) {
+  margin-bottom: 12px;
+}
+.att {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 6px 4px 6px 10px;
+  font-size: 14px;
+  max-width: 100%;
+}
+.att img {
+  width: 64px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.att span {
+  overflow-wrap: anywhere;
+}
+.att > svg {
+  color: var(--link);
+  flex: none;
+}
+main .att button svg,
+.att button svg {
+  margin: 0;
+}
+.fr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fr button {
+  flex: 1;
+}
+.cm {
+  margin-top: 18px;
+  max-width: none;
+}
+.cm textarea {
+  max-width: none;
+}
+main .att > svg {
+  margin: 0;
+}
+.pill .menu code {
+  white-space: normal;
+}
+[hidden] {
+  display: none !important;
+}
+.pd.one > div:not(.hh) {
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.qq {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-top: 12px;
+}
+.qq .row {
+  margin-top: 10px;
+}
+.qq [aria-pressed='true']:disabled {
+  opacity: 1;
+}
+.fin {
+  background: var(--add);
+}
+dialog [aria-pressed='true'] {
+  border-color: var(--link);
+  background: var(--sel);
+}
+main .ic {
+  display: grid;
+  place-items: center;
+}
+.pd.one > div:not(.hh, .note, .job) {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.sk.ts {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.list .tag {
+  display: inline-block;
+  margin-top: 5px;
+}
+aside .list :is([data-a='dw'], [data-a='w']) > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fr > button:first-child {
+  text-align: left;
+  border-color: transparent;
+  overflow-wrap: anywhere;
+  padding: 7px 9px;
+  font-size: 14px;
+}
+.atts .att button {
+  min-height: 32px;
+}
+main .ln[aria-pressed='true'] {
+  border: 0;
+}
+.pf .pd .note {
+  margin: 7px 14px;
+}
+input[readonly] {
+  background: var(--soft);
+}
+main .ic svg.bi {
+  margin: 0;
+}
+.hasbg .pill.none {
+  background: var(--bg);
+}
+.bar nav button {
+  padding-inline: 10px;
+}
+@media (min-width: 861px) and (max-width: 1500px) {
+  .bar nav {
+    gap: 0;
+  }
+  .bar nav button {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+}

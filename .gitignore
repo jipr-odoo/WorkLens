@@ -1,0 +1,12 @@
+# built by build.sh
+/bin/
+/assets/worklens-box
+
+# never publish these
+*.env
+.env*
+*.pem
+*.key
+github-token
+state.json
+chrome-extension/
