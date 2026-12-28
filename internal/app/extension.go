@@ -97,6 +97,7 @@ type FillItem struct {
 	Start   int    `json:"start"`
 	Hash    string `json:"hash"`
 	Comment string `json:"comment"`
+	Reply   string `json:"reply,omitempty"` // the comment on the page to reply to, instead of a line
 }
 
 func fillItem(f *Finding) FillItem {
@@ -131,25 +132,44 @@ func (a *App) openFill(rev *Review, ids []string) (int, error) {
 			return x.Line - y.Line
 		})
 		total += len(job.Items)
-		a.mu.Lock()
-		a.fills[job.URL] = job
-		a.mu.Unlock()
-		if err := openChrome(job.URL + "#" + job.Items[0].Hash); err != nil {
+		if err := a.openJob(job, job.URL+"#"+job.Items[0].Hash, len(ids) == 1); err != nil {
 			return 0, err
 		}
-		time.AfterFunc(12*time.Second, func() {
-			a.mu.Lock()
-			waiting := a.fills[job.URL] == job
-			a.mu.Unlock()
-			if waiting {
-				a.send("noext", map[bool]string{true: "one"}[len(ids) == 1])
-			}
-		})
 	}
 	if total == 0 {
 		return 0, errors.New("choose at least one finding")
 	}
 	return total, nil
+}
+
+// openJob opens a page in Chrome and leaves the text for it ready for the
+// extension. It tells you when the extension did not take it.
+func (a *App) openJob(job *Fill, page string, one bool) error {
+	a.mu.Lock()
+	a.fills[job.URL] = job
+	a.mu.Unlock()
+	if err := openChrome(page); err != nil {
+		return err
+	}
+	time.AfterFunc(12*time.Second, func() {
+		a.mu.Lock()
+		waiting := a.fills[job.URL] == job
+		a.mu.Unlock()
+		if waiting {
+			a.send("noext", map[bool]string{true: "one"}[one])
+		}
+	})
+	return nil
+}
+
+// fits tells whether a page is the one for this text. A reply belongs on the
+// PR's first page, where its comment is, and other comments on its changed files.
+func (f *Fill) fits(page string) bool {
+	if f.Items[0].Reply != "" {
+		at, _, _ := strings.Cut(page, "#")
+		return strings.TrimSuffix(at, "/") == f.URL
+	}
+	return strings.HasPrefix(page, strings.TrimSuffix(f.URL, "files"))
 }
 
 // takeFill hands the waiting comments for a PR page to the extension, once.
@@ -159,7 +179,7 @@ func (a *App) takeFill(page string) *Fill {
 	for k, f := range a.fills {
 		if time.Since(f.at) > 10*time.Minute {
 			delete(a.fills, k)
-		} else if strings.HasPrefix(page, strings.TrimSuffix(k, "files")) {
+		} else if f.fits(page) {
 			delete(a.fills, k)
 			return f
 		}

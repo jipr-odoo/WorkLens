@@ -116,7 +116,53 @@ type threadPage struct {
 	}
 }
 
-// loadComments reads the review comments already on the PRs.
+// threads reads the review comments on the code of a PR. head is the commit
+// that the lines are compared with.
+func (a *App) threads(repo string, num int, head, me string) ([]*Comment, error) {
+	l := []*Comment{}
+	owner, rname, _ := strings.Cut(slugOf(repo), "/")
+	for cursor := any(nil); ; {
+		var pg threadPage
+		if err := github.Threads(a.ghToken(), owner, rname, num, cursor, &pg); err != nil {
+			return nil, fmt.Errorf("%s: %w", repo, err)
+		}
+		if len(pg.Errors) > 0 {
+			return nil, fmt.Errorf("%s: %s", repo, pg.Errors[0].Message)
+		}
+		for _, t := range pg.Data.Repository.PullRequest.ReviewThreads.Nodes {
+			if len(t.Comments.Nodes) == 0 {
+				continue
+			}
+			f := t.Comments.Nodes[0]
+			c := &Comment{ID: t.ID, Repo: repo, Path: t.Path, Line: t.Line, By: f.Author.Login, Mine: f.Author.Login == me, Body: f.Body, URL: f.URL, Resolved: t.IsResolved, Outdated: t.IsOutdated, Replies: []Note{}}
+			for _, n := range t.Comments.Nodes[1:] {
+				c.Replies = append(c.Replies, Note{n.Author.Login, n.Body})
+			}
+			if h := strings.Split(strings.TrimRight(f.DiffHunk, "\n"), "\n"); len(h) > 1 {
+				if l := h[len(h)-1]; l != "" {
+					c.Was = l[1:]
+				}
+			}
+			if t.Line == 0 {
+				c.Line = t.OriginalLine
+			} else if head != "" {
+				for _, l := range a.around(repo, head, t.Path, t.Line) {
+					if l.N == t.Line {
+						c.Now = l.T
+					}
+				}
+			}
+			l = append(l, c)
+		}
+		next := pg.Data.Repository.PullRequest.ReviewThreads.PageInfo
+		if !next.HasNextPage || next.EndCursor == "" {
+			return l, nil
+		}
+		cursor = next.EndCursor
+	}
+}
+
+// loadComments reads the review comments already on the PRs of a review.
 func (a *App) loadComments(name string) error {
 	me := a.ghUser()
 	if me == "" {
@@ -133,56 +179,23 @@ func (a *App) loadComments(name string) error {
 	all := []*Comment{}
 	for _, repo := range rev.repos() {
 		p := rev.PRs[repo]
-		owner, rname, _ := strings.Cut(slugOf(repo), "/")
-		for cursor := any(nil); ; {
-			var pg threadPage
-			if err := github.Threads(a.ghToken(), owner, rname, p.Num, cursor, &pg); err != nil {
-				return fmt.Errorf("%s: %w", repo, err)
-			}
-			if len(pg.Errors) > 0 {
-				return fmt.Errorf("%s: %s", repo, pg.Errors[0].Message)
-			}
-			for _, t := range pg.Data.Repository.PullRequest.ReviewThreads.Nodes {
-				if len(t.Comments.Nodes) == 0 {
-					continue
-				}
-				f := t.Comments.Nodes[0]
-				c := &Comment{ID: t.ID, Repo: repo, Path: t.Path, Line: t.Line, By: f.Author.Login, Mine: f.Author.Login == me, Body: f.Body, URL: f.URL, Resolved: t.IsResolved, Outdated: t.IsOutdated, Replies: []Note{}}
-				for _, n := range t.Comments.Nodes[1:] {
-					c.Replies = append(c.Replies, Note{n.Author.Login, n.Body})
-				}
-				if h := strings.Split(strings.TrimRight(f.DiffHunk, "\n"), "\n"); len(h) > 1 {
-					if l := h[len(h)-1]; l != "" {
-						c.Was = l[1:]
-					}
-				}
-				if t.Line > 0 {
-					for _, l := range a.around(repo, p.Head, t.Path, t.Line) {
-						if l.N == t.Line {
-							c.Now = l.T
-						}
-					}
-				} else {
-					c.Line = t.OriginalLine
-				}
-				switch o := old[c.ID]; {
-				case c.Resolved:
-					c.Status = "resolved"
-				case o != nil && o.Checked == p.Head && (o.Status == "fixed" || o.Status == "left"):
-					c.Status, c.Why, c.Checked = o.Status, o.Why, o.Checked
-				case c.Outdated || (c.Now != c.Was && c.Now != ""):
-					c.Status = "changed"
-				default:
-					c.Status, c.Why = "left", "This part has not changed since the comment."
-				}
-				all = append(all, c)
-			}
-			next := pg.Data.Repository.PullRequest.ReviewThreads.PageInfo
-			if !next.HasNextPage || next.EndCursor == "" {
-				break
-			}
-			cursor = next.EndCursor
+		l, err := a.threads(repo, p.Num, p.Head, me)
+		if err != nil {
+			return err
 		}
+		for _, c := range l {
+			switch o := old[c.ID]; {
+			case c.Resolved:
+				c.Status = "resolved"
+			case o != nil && o.Checked == p.Head && (o.Status == "fixed" || o.Status == "left"):
+				c.Status, c.Why, c.Checked = o.Status, o.Why, o.Checked
+			case c.Outdated || (c.Now != c.Was && c.Now != ""):
+				c.Status = "changed"
+			default:
+				c.Status, c.Why = "left", "This part has not changed since the comment."
+			}
+		}
+		all = append(all, l...)
 	}
 	err = a.st.editReview(name, func(r *Review) error { r.Comments, r.Loaded = all, true; return nil })
 	a.changed()

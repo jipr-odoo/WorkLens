@@ -191,6 +191,9 @@ func (a *App) checkNow(asked bool) int {
 	if derr := a.pollDev(); err == nil {
 		err = derr
 	}
+	if perr := a.pollComments(); err == nil {
+		err = perr
+	}
 	if cerr := a.checkClosed(asked); err == nil && cerr != nil {
 		err = fmt.Errorf("could not check whether the PRs are still open: %w", cerr)
 	}
@@ -227,8 +230,8 @@ func (a *App) Shutdown() {
 		wg.Add(1)
 		go func() { defer wg.Done(); a.stopServer(k[:i], k[i+1:]) }()
 	}
+	wg.Wait() // first the servers, because Odoo starts again when its terminal goes away
 	a.terms.closeIf(func(string) bool { return true })
-	wg.Wait()
 }
 
 // AlreadyOpen brings the running window forward instead of starting twice.

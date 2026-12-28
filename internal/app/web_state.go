@@ -17,20 +17,23 @@ import (
 // view is a review or task with what the page needs next to its saved data.
 type view struct {
 	*Review
-	Job    string               `json:"job"`
-	Claude string               `json:"claude"` // "", running or ended; see claudeState for tasks
-	Server string               `json:"server"`
-	BaseSv string               `json:"baseServer"`
-	Bases  map[string]string    `json:"bases"`
-	Trees  []string             `json:"trees"`
-	Outs   []OutFile            `json:"outs"`
-	Dir    string               `json:"dir"`
-	Scan   map[string]*RepoScan `json:"scan,omitempty"` // only for tasks
+	Job     string               `json:"job"`
+	Claude  string               `json:"claude"` // "", running or ended; see claudeState for tasks
+	Server  string               `json:"server"`
+	BaseSv  string               `json:"baseServer"`
+	SvPort  int                  `json:"serverPort"` // where the running server listens
+	HasBase bool                 `json:"hasBase"`    // the base branch has its own server terminal
+	Bases   map[string]string    `json:"bases"`
+	Trees   []string             `json:"trees"`
+	Outs    []OutFile            `json:"outs"`
+	Dir     string               `json:"dir"`
+	Scan    map[string]*RepoScan `json:"scan,omitempty"` // only for tasks
 }
 
 func (a *App) view(x *Review) view {
 	v := view{Review: x, Claude: a.claudeState(x), Server: a.server(x.Name, "pr").status(), BaseSv: a.server(x.Name, "base").status(),
 		Bases: map[string]string{}, Trees: a.trees(x.Name), Outs: a.outFiles(x.Name), Dir: a.short(a.reviewDir(x.Name))}
+	v.SvPort, v.HasBase = a.serverPort(x), exists(a.serverDir(x.Name, "base"))
 	for _, repo := range repoNames() {
 		v.Bases[repo] = x.baseOf(repo)
 	}
@@ -51,7 +54,7 @@ func (a *App) getState(w http.ResponseWriter, r *http.Request) {
 	}
 	sk, eds, old, set, dark := a.skills(), editors(), len(a.leftovers()), a.st.settings(), systemDark()
 	a.mu.Lock()
-	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "gh": a.gh, "job": a.jobs[""], "systemDark": dark,
+	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "gh": a.gh, "job": a.jobs[""], "systemDark": dark,
 		"polled": a.polled, "extSeen": a.extSeen, "pollError": a.pollErr, "extension": a.short(filepath.Join(a.dir, "chrome-extension")), "extPath": filepath.Join(a.dir, "chrome-extension")}
 	a.mu.Unlock()
 	reply(w, res, nil)
@@ -103,12 +106,9 @@ func (a *App) getDiff(w http.ResponseWriter, r *http.Request) {
 	reply(w, append([]File{}, slices.Concat(parts...)...), err)
 }
 
+// getLog gives the log of a task's tests.
 func (a *App) getLog(w http.ResponseWriter, r *http.Request) {
-	kind := "pr"
-	if k := r.URL.Query().Get("kind"); k == "base" || k == "test" {
-		kind = k
-	}
-	s := a.server(r.URL.Query().Get("review"), kind)
+	s := a.server(r.URL.Query().Get("review"), "test")
 	t := ""
 	if s != nil {
 		s.mu.Lock()

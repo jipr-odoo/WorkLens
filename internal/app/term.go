@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -28,6 +29,8 @@ type Term struct {
 	done   chan struct{}
 	exited bool
 	last   time.Time // of the last output
+	sent   int64     // all output so far
+	stop   time.Time // of the last Ctrl+C or Ctrl+\ you pressed
 	head   string    // for Claude: what was checked out when it started
 }
 
@@ -110,6 +113,7 @@ func (t *Term) emit(b []byte) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.last = time.Now()
+	t.sent += int64(len(b))
 	if t.buf = append(t.buf, b...); len(t.buf) > keepOutput {
 		t.buf = append([]byte(nil), t.buf[len(t.buf)-keepOutput:]...)
 	}
@@ -121,6 +125,28 @@ func (t *Term) emit(b []byte) {
 			delete(t.views, v)
 		}
 	}
+}
+
+func (t *Term) size() int64 { t.mu.Lock(); defer t.mu.Unlock(); return t.sent }
+
+// since gives the output after a size, as far as it is still kept.
+func (t *Term) since(size int64) []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return bytes.Clone(t.buf[max(0, len(t.buf)-int(t.sent-size)):])
+}
+
+func (t *Term) stoppedAfter(at time.Time) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.stop.After(at)
+}
+
+// quiet tells whether the terminal has shown something and is done with it.
+func (t *Term) quiet(d time.Duration) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return !t.last.IsZero() && time.Since(t.last) > d
 }
 
 func (t *Term) kill() {
@@ -175,18 +201,23 @@ func (a *App) wsTerm(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Claude has not been started", 404)
 			return
 		}
+	} else if kind == "server" || kind == "server-base" {
+		s, err := a.serverTerm(name, map[bool]string{true: "base", false: "pr"}[kind == "server-base"])
+		if err != nil {
+			http.Error(w, err.Error(), 404)
+			return
+		}
+		t = s.term
 	} else if t == nil || !t.alive() {
 		if idx(kind) == len(repoNames()) || !exists(a.wt(rev.Name, kind)) {
 			http.Error(w, "no such worktree", 404)
 			return
 		}
-		sh := os.Getenv("SHELL")
-		if sh == "" {
-			sh = "/bin/bash"
+		c, err := a.shell(a.wt(rev.Name, kind))
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
 		}
-		c := exec.Command(sh)
-		c.Dir = a.wt(rev.Name, kind)
-		c.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
 		if t, err = a.terms.start(key, c, nil); err != nil {
 			if t = a.terms.get(key); t == nil {
 				http.Error(w, err.Error(), 500)
@@ -233,6 +264,11 @@ func (a *App) wsTerm(w http.ResponseWriter, r *http.Request) {
 				_ = pty.Setsize(t.f, &pty.Winsize{Rows: s.Rows, Cols: s.Cols})
 			}
 		} else {
+			if bytes.ContainsAny(b, "\x03\x1c") {
+				t.mu.Lock()
+				t.stop = time.Now()
+				t.mu.Unlock()
+			}
 			_, _ = t.f.Write(b)
 		}
 	}

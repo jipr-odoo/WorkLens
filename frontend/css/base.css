@@ -785,6 +785,7 @@ nav button[aria-current='true'] {
   align-content: start;
 }
 .fl [data-a='c'],
+.fl [data-a='note'],
 .fl [data-a='f'] {
   text-align: left;
   border-color: transparent;

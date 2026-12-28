@@ -405,3 +405,18 @@ main .ic svg.bi {
     font-size: 15px;
   }
 }
+
+/* the right-click menu of a terminal */
+#tmenu {
+  position: fixed;
+  z-index: 50;
+  width: 180px;
+}
+/* the server's terminal has a form above it */
+.g ~ .xt {
+  height: max(270px, calc(100vh - 575px));
+}
+.xt,
+.xt .xterm-viewport {
+  background: #10181a !important;
+}

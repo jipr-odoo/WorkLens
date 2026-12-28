@@ -1,11 +1,9 @@
 package app
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,13 +20,24 @@ var modsRe = regexp.MustCompile(`^[a-z0-9_,]*$`)
 
 const waitShort = 60 * time.Second
 
+// Server is one Odoo: the tests of a task, or the server of a review or task.
+// The tests are a program of their own with a log. A server runs in a terminal.
 type Server struct {
 	mu    sync.Mutex
-	cmd   *exec.Cmd
-	port  int
-	log   []byte
 	state string // starting, running, stopped, failed
-	done  chan struct{}
+	port  int
+
+	cmd  *exec.Cmd // tests
+	log  []byte
+	done chan struct{}
+
+	term  *Term     // server
+	pid   int       // of the Odoo that runs in the terminal
+	since time.Time // when it was seen first
+	typed time.Time // the start command was typed and its program is not there yet
+	mark  int64     // where its output starts
+	stamp string    // modules and code of this start
+	once  bool      // it ends by itself
 }
 
 func (s *Server) status() string {
@@ -45,6 +54,8 @@ func (s *Server) on() bool {
 	st := s.status()
 	return st == "starting" || st == "running"
 }
+
+func (s *Server) up() bool { return s.state == "starting" || s.state == "running" } // the caller holds mu
 
 func (s *Server) Write(b []byte) (int, error) {
 	s.mu.Lock()
@@ -201,75 +212,12 @@ func (a *App) startServer(name, kind string) error {
 	if there && !made && kind == "pr" && rev.Installed != now {
 		args = append(args, "-i", mods, "-u", mods) // new modules or new code since the last start
 	}
-	c := odooCmd(py, dir, args)
-	s := &Server{cmd: c, port: port, state: "starting", done: make(chan struct{})}
-	c.Stdout, c.Stderr = s, s
-	c.WaitDelay = 3 * time.Second
-	fmt.Fprintf(s, "$ odoo-bin %s\n", strings.Join(args[1:], " "))
-	if err := c.Start(); err != nil {
+	if err := a.typeStart(name, kind, append([]string{py}, args...), port, now); err != nil {
 		return err
 	}
 	if made {
-		_ = a.st.editReview(name, func(r *Review) error {
-			r.DBCreated, r.BaseCreated = r.DBCreated || kind == "pr", r.BaseCreated || kind == "base"
-			return nil
-		})
+		a.madeDB(name, kind)
 	}
-	a.mu.Lock()
-	a.servers[name+"/"+kind] = s
-	a.mu.Unlock()
-	go func() {
-		err := c.Wait()
-		s.mu.Lock()
-		if s.state != "stopped" && s.state != "failed" {
-			s.state = "failed"
-			s.log = append(s.log, fmt.Sprintf("\nThe server stopped by itself (%v).\n", err)...)
-		}
-		s.mu.Unlock()
-		close(s.done)
-		a.changed()
-	}()
-	go func() {
-		cl := http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		for {
-			select {
-			case <-s.done:
-				return
-			case <-time.After(1200 * time.Millisecond):
-			}
-			r, err := cl.Get(fmt.Sprintf("http://127.0.0.1:%d/web/login", port))
-			if err != nil {
-				continue
-			}
-			r.Body.Close()
-			s.mu.Lock()
-			broken := s.state == "starting" && (bytes.Contains(s.log, []byte("Failed to load registry")) || bytes.Contains(s.log, []byte("Failed to initialize database")))
-			if broken { // Odoo keeps running without a usable database
-				s.state = "failed"
-				s.log = append(s.log, "\nOdoo could not load the database, so WorkLens stopped the server. The reason is in the log above.\n"...)
-			}
-			s.mu.Unlock()
-			if broken {
-				_ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM)
-				a.changed()
-				return
-			}
-			if r.StatusCode >= 400 {
-				continue
-			}
-			s.mu.Lock()
-			if s.state == "starting" {
-				s.state = "running"
-			}
-			s.mu.Unlock()
-			if kind == "pr" {
-				_ = a.st.editReview(name, func(r *Review) error { r.Installed = now; return nil })
-			}
-			a.changed()
-			a.toast(fmt.Sprintf("Server ready at localhost:%d", port))
-			return
-		}
-	}()
 	a.changed()
 	return nil
 }
@@ -304,10 +252,14 @@ func (a *App) odooArgs(rev *Review, dir, db string, port int) (args []string, ha
 	return args, has, more, nil
 }
 
+func odooEnv(py string) []string {
+	return []string{"PATH=" + filepath.Dir(py) + ":" + os.Getenv("PATH"), "PYTHONUNBUFFERED=1", "PYTHONDONTWRITEBYTECODE=1"}
+}
+
 func odooCmd(py, dir string, args []string) *exec.Cmd {
 	c := exec.Command(py, args...)
 	c.Dir = filepath.Join(dir, "community")
-	c.Env = append(os.Environ(), "PATH="+filepath.Dir(py)+":"+os.Getenv("PATH"), "PYTHONUNBUFFERED=1", "PYTHONDONTWRITEBYTECODE=1")
+	c.Env = append(os.Environ(), odooEnv(py)...)
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	return c
 }
@@ -343,8 +295,12 @@ func (a *App) stopServer(name, kind string) {
 	if s == nil {
 		return
 	}
+	if s.term != nil {
+		a.stopTyped(s)
+		return
+	}
 	s.mu.Lock()
-	run := s.state == "starting" || s.state == "running"
+	run := s.up()
 	if run {
 		s.state = "stopped"
 	}
@@ -421,4 +377,16 @@ func (a *App) skillWithServers(name, skillName string, restart bool, step func(s
 		"Put the scratch files in /tmp. Save the final files (pictures, GIFs, videos, notes) in %s/%s/outputs instead of the project root, and skip any question about deleting them. When you make before and after pictures, name them <number>_<slug>_before and <number>_<slug>_current.",
 		skill.Name, prList(rev), rev.Port, rev.DB, root, root, rev.Port+500, rev.DB, root, root, root, outName)
 	return a.launch(rev, msg, restart, []int{rev.Port, rev.Port + 500}, true)
+}
+
+// serverPort is where the server listens: the port of a running one that you
+// started by hand can be another one than the port in the Server tab.
+func (a *App) serverPort(rev *Review) int {
+	s := a.server(rev.Name, "pr")
+	if !s.on() {
+		return rev.Port
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.port
 }

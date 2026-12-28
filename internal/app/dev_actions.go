@@ -71,6 +71,9 @@ func (a *App) doDev(action string, q req) (any, error) {
 		a.changed()
 		return v, err
 	}
+	if strings.HasPrefix(action, "dev-pr-") {
+		return a.doPR(action, q, rev)
+	}
 	switch action {
 	case "dev-look": // the page is open, so look for changes made in an editor
 		_, err := a.scan(name)
@@ -253,20 +256,7 @@ func (a *App) doDev(action string, q req) (any, error) {
 		v := url.Values{"expand": {"1"}, "title": {title}, "body": {cut(body, 4000)}}
 		return nil, openChrome("https://github.com/" + slugOf(q.Repo) + "/compare/" + rev.baseOf(q.Repo) + "..." + owner + ":" + s.Branch + "?" + v.Encode())
 	case "dev-findpr":
-		found := map[string]int{}
-		if a.ghUser() == "" {
-			return found, nil
-		}
-		for repo, s := range a.scanNow(name) {
-			if s.Branch == "" {
-				continue
-			}
-			_, slug := a.devRemote(repo)
-			owner, _, _ := strings.Cut(slug, "/")
-			if n, err := a.prOf(repo, "open", owner, s.Branch); err == nil && n > 0 {
-				found[repo] = n
-			}
-		}
+		found, _ := a.taskPRs(name)
 		return found, nil
 	default:
 		return nil, errors.New("unknown action")

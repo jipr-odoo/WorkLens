@@ -163,6 +163,7 @@ ${t.findings
         '',
       )}<div class="row" style="margin-top:14px">${B('runbot', ic(I.bot) + 'Open Runbot')}${Bi('dtoreview', 'Add the PR to Reviews', '', '', P.look)}</div></div>`;
   },
+  pr: t => notesTab(t),
   bot: t => (!S.settings.runbotApi ? botOff() : `<div class="pane wide">${botView(t.dev.branch, headsT(t), t.dev.bot, true)}</div>`),
 };
 

@@ -339,6 +339,8 @@ func (a *App) takeDev(rev *Review, file string, b []byte) error {
 		b, _ := json.Marshal(map[string]any{"review": name, "messages": m})
 		a.send("messages", string(b))
 		return nil
+	case "replies.json":
+		return a.takeReplies(rev, b)
 	case "findings.json":
 		return a.takeOwnFindings(rev, b)
 	}

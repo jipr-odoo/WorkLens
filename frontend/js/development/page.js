@@ -15,6 +15,7 @@ const TABS2 = t => {
     ['self', 'Self review' + (openFinds(t) ? ` (${openFinds(t)})` : '')],
     ['server', 'Server' + (t.server == 'running' ? ' ' + dot('Running') : '')],
     ['commits', `Commits (${commitsOf(t).length})`],
+    ['pr', 'PR comments' + (openNotes(t).length ? ` (${openNotes(t).length})` : '')],
     ['bot', 'Runbot' + (bad ? ` (${bad} failed)` : on ? ' ' + dot('Testing') : '')],
   ];
 };

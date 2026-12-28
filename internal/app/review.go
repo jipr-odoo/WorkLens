@@ -235,6 +235,7 @@ func (a *App) addPR(name, repo string, num int, step func(string)) error {
 	// the base side of the servers is made again for this PR
 	if b := filepath.Join(a.reviewDir(name), "base", repo); exists(b) {
 		_, _ = git(dir, "worktree", "remove", "--force", b)
+		a.terms.closeIf(func(k string) bool { return k == name+"/"+termOf("base") })
 	}
 	p.Local = p.Head
 	a.countBehind(rev, repo)

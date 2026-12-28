@@ -67,6 +67,12 @@ func setSettings(s *Settings, in map[string]any) error {
 				return errors.New("that folder has no community checkout")
 			}
 			s.Root = filepath.Clean(str)
+		case "venv":
+			dir, err := readVenv(str)
+			if err != nil {
+				return err
+			}
+			s.Venv = dir
 		case "python":
 			if !filepath.IsAbs(str) || !exists(str) {
 				return errors.New("there is no Python at that place")

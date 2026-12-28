@@ -143,6 +143,7 @@ function listen() {
       toast('Claude wrote the commit message');
       draw();
     }
+    if (d.type == 'replies') toast('Claude wrote the replies. See them in the PR comments tab');
     if (d.type == 'created') {
       U.w = d.text;
       U.page = 'work';

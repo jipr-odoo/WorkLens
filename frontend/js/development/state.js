@@ -89,6 +89,22 @@ function next(t) {
       'See how to push',
       'commits',
     ];
+  const o = openNotes(t).filter(c => !asked(c)).length,
+    s = openNotes(t).length - o;
+  if (o)
+    return [
+      `${plural(o, 'comment')} from reviewers ${o == 1 ? 'needs' : 'need'} an answer.`,
+      'Claude can change the code, or prepare a reply for you.',
+      'See the comments',
+      'pr',
+    ];
+  if (s)
+    return [
+      `${plural(s, 'reply').replace('replys', 'replies')} to send to reviewers.`,
+      'Your change is pushed, so you can answer now.',
+      'See the comments',
+      'pr',
+    ];
   if (now && botBad(b).length)
     return [
       `Runbot: ${plural(botBad(b).length, 'build')} failed with a new error.`,
@@ -129,13 +145,15 @@ function stateTag(t) {
                         ? ['No changes yet']
                         : !pushedAll(t)
                           ? ['Committed', 1]
-                          : now && botBad(b).length
-                            ? ['Runbot failed']
-                            : now && botBusy(b)
-                              ? ['Runbot is testing']
-                              : now
-                                ? ['Runbot passed', 1]
-                                : ['On GitHub', 1];
+                          : openNotes(t).length
+                            ? ['Reviewer commented']
+                            : now && botBad(b).length
+                              ? ['Runbot failed']
+                              : now && botBusy(b)
+                                ? ['Runbot is testing']
+                                : now
+                                  ? ['Runbot passed', 1]
+                                  : ['On GitHub', 1];
   return `<span class="tag ${ok ? 'fin' : ''}">${E(s)}</span>`;
 }
 

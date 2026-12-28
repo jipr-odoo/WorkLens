@@ -43,6 +43,17 @@ const setEditor = () => {
     )}<label class="sk ed"><input type="radio" name="ed" id="ed-other" value="other" ${s.editor == 'other' ? 'checked' : ''}><span><b>Another editor</b><br><span class="mut">Any program you can start from the terminal</span></span></label></div>${s.editor == 'other' ? `<label class="f" for="edcmd" style="margin-top:12px">Command<input type="text" id="edcmd" placeholder="For example: gedit" value="${E(s.editorCmd)}"></label><p class="mut" style="margin:6px 0 10px">WorkLens adds the task's folder at the end.</p>${Bi('edsave', 'Save command', '', '', P.save)}` : ''}<div class="row" style="margin-top:14px">${Bi('dedtest', 'Try it', '', '', P.out)}</div>`;
 };
 
+const setVenv = () => {
+  const s = S.settings,
+    known = S.venvs.some(v => v.path == s.venv),
+    other = U.venv || (s.venv && !known),
+    now = other ? 'other' : s.venv,
+    row = (v, id, t, sub) =>
+      `<label class="sk ed"><input type="radio" name="venv" id="venv-${id}" value="${E(v)}" ${now == v ? 'checked' : ''}><span><b>${E(t)}</b><br><span class="mut">${E(sub)}</span></span></label>`,
+    differs = s.venv && !S.venvGone && !U.venv && !s.python.startsWith(s.venv + '/bin/');
+  return `<p class="mut">Every new terminal opens with this Python virtual env already on, also the server terminal.</p>${S.venvGone ? `<p class="warn" style="margin-top:8px">${E(s.venv)} is not there any more, so terminals open without it.</p>` : ''}<div role="radiogroup" aria-label="Virtual env for terminals">${row('', 'none', 'None', 'Terminals open without a virtual env')}${S.venvs.map((v, i) => row(v.path, i, v.name, v.version ? 'Python ' + v.version : 'Virtual env')).join('')}${row('other', 'other', 'Another folder', 'Any virtual env on this computer')}</div>${other ? `<label class="f" for="venvdir" style="margin:12px 0 10px">Folder of the virtual env<input type="text" id="venvdir" placeholder="For example: ~/venvs/odoo-18" value="${E(known ? '' : s.venv)}" spellcheck="false"></label>${Bi('venvsave', 'Save folder', '', '', P.save)}` : ''}${differs ? `<div class="note" role="status" style="margin-top:12px"><b>Start server uses another Python:</b> <code>${E(s.python)}</code><br>So your terminals and your servers can have different packages.<div class="row" style="margin-top:8px">${B('venvserver', 'Use this env for servers too')}</div></div>` : ''}<p class="mut" style="margin-top:12px">Type <code>deactivate</code> in a terminal to turn it off there. Terminals that are already open do not change, and neither does Claude's own terminal.</p>`;
+};
+
 const setEnding = () =>
   `<p class="mut">WorkLens suggests a branch name from the target and the short name of a task, such as <code>master-split-bill-by-guest${S.settings.ending ? '-' + E(S.settings.ending) : ''}</code>. You can always change it, and WorkLens asks before it makes a branch.</p><label class="f" for="ending" style="margin:12px 0">Ending for every suggestion (optional)<input type="text" id="ending" value="${E(S.settings.ending)}" placeholder="For example your initials" spellcheck="false"></label>${Bi('endsave', 'Save', '', '', P.save)}`;
 
@@ -51,7 +62,16 @@ const setEnding = () =>
 const SETS = () => {
   const s = S.settings;
   return [
-    ['general', 'General', P.gear, 'Editor', [['Editor', 'vs code vscode codium sublime cursor pycharm zed open command', setEditor()]]],
+    [
+      'general',
+      'General',
+      P.gear,
+      'Editor and virtual env',
+      [
+        ['Editor', 'vs code vscode codium sublime cursor pycharm zed open command', setEditor()],
+        ['Virtual env for terminals', 'venv virtualenv python activate deactivate terminal shell', setVenv()],
+      ],
+    ],
     [
       'connect',
       'Connections',
@@ -189,6 +209,15 @@ Object.assign(A, {
   },
   async edsave() {
     if (await act('settings', { settings: { editorCmd: $('#edcmd').value } }, 'Saved')) refresh();
+  },
+  async venvsave() {
+    if (!(await act('settings', { settings: { venv: $('#venvdir').value } }, 'Saved'))) return;
+    U.venv = false;
+    await refresh();
+    if ($('#venvdir')) $('#venvdir').value = S.settings.venv;
+  },
+  async venvserver() {
+    if (await act('settings', { settings: { python: S.settings.venv + '/bin/python' } }, 'Servers use this env from the next start')) refresh();
   },
   async endsave() {
     if (await act('settings', { settings: { ending: $('#ending').value } }, 'Saved')) refresh();

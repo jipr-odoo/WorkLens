@@ -37,6 +37,8 @@ type Dev struct {
 	Remote    map[string]string   `json:"remote"` // the branch as it is on GitHub
 	Tests     *TestRun            `json:"tests"`
 	Bot       BotOpt              `json:"bot"`
+	PRs       map[string]int      `json:"prs"`  // the open PRs of the branch
+	PRAt      time.Time           `json:"prAt"` // when their comments were read
 }
 
 type Attach struct {
@@ -56,6 +58,9 @@ func (d *Dev) fill() {
 		if *m == nil {
 			*m = map[string]string{}
 		}
+	}
+	if d.PRs == nil {
+		d.PRs = map[string]int{}
 	}
 	if d.Conflict == nil {
 		d.Conflict = map[string][]string{}

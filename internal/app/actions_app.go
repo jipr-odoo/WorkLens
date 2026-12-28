@@ -84,6 +84,8 @@ func (a *App) doApp(action string, q req) (any, error) {
 		return nil, err
 	case "runbot-sample":
 		a.notifyOpen("Runbot failed: Sample task", "Community Run: this is only an example.", "", "bot")
+	case "paste":
+		return clipboardText()
 	case "copy":
 		return nil, copyText(q.Text)
 	case "leftovers":

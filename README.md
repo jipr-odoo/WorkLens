@@ -2,11 +2,21 @@
 
 A Linux desktop app to review Odoo pull requests and to develop Odoo tasks. Each review and each task gets its own git worktrees, and Claude works with your existing skills, inside a sandbox.
 
+### Review a PR
+
+![Review a PR: paste a link, let Claude review it, fill the comments, run Odoo](docs/review.gif)
+
+### Develop a task
+
+![Develop a task: answer questions, approve the plan, check the changes, commit, answer reviewers](docs/development.gif)
+
+Both recordings use sample data, with stand-ins for GitHub, Claude and Odoo.
+
 | Part | What is in it |
 | --- | --- |
-| **[1. General](#1-general)** | [Points to remember](#points-to-remember) · [Install](#install-on-ubuntu) · [First setup](#first-setup) · [Chrome extension](#chrome-extension) · [Skills](#skills) · [Runbot](#runbot) · [Repositories](#repositories) · [Security](#security) · [Tech stack](#tech-stack) · [How it is made](#how-it-is-made) · [Build and test](#build-and-test) · [Problems](#problems) · [License](#license) |
+| **[1. General](#1-general)** | [Points to remember](#points-to-remember) · [Install](#install-on-ubuntu) · [First setup](#first-setup) · [Chrome extension](#chrome-extension) · [Skills](#skills) · [Runbot](#runbot) · [Repositories](#repositories) · [Terminals](#terminals) · [Security](#security) · [Tech stack](#tech-stack) · [How it is made](#how-it-is-made) · [Build and test](#build-and-test) · [Problems](#problems) · [License](#license) |
 | **[2. Reviews](#2-reviews)** | [Use it](#review-a-pr) · [The flow](#flow-of-a-review) · [New code from the developer](#when-the-developer-pushes-again) · [Rebase](#rebase-a-review) · [Server and outputs](#server-and-outputs) · [Remove](#remove-a-review) |
-| **[3. Development](#3-development)** | [Use it](#work-on-a-task) · [The flow](#flow-of-a-task) · [Branch names](#branch-names) · [Commits](#commits) · [Fetch and rebase](#fetch-and-rebase) · [Tests, self review and server](#tests-self-review-and-server) · [Delete](#delete-a-task) |
+| **[3. Development](#3-development)** | [Use it](#work-on-a-task) · [The flow](#flow-of-a-task) · [Branch names](#branch-names) · [Commits](#commits) · [Fetch and rebase](#fetch-and-rebase) · [Tests, self review and server](#tests-self-review-and-server) · [PR comments](#comments-from-reviewers) · [Delete](#delete-a-task) |
 
 # 1. General
 
@@ -74,7 +84,7 @@ WorkLens expects this layout. You can choose another folder in Settings.
 ### 5. Build and install WorkLens
 
 ```bash
-git clone <address of this repository> worklens
+git clone https://github.com/jipr-odoo/WorkLens.git worklens
 cd worklens
 ./build.sh
 ```
@@ -99,14 +109,14 @@ rm -r ~/.local/share/worklens      # settings, results and updated skill copies
 
 1. **Connect GitHub:** Settings > Connections. This is needed for enterprise and upgrade PR details and for earlier comments. You make a **read-only** token on GitHub's page (the form is filled in for you) and paste it. The odoo organization may have to approve it before it can read enterprise and upgrade.
 2. **Load the Chrome extension**, once on each computer: see [Chrome extension](#chrome-extension). Without it, every finding opens a new tab and you paste the comment yourself.
-3. **Choose your editor:** Settings > General lists the editors found on this computer, and you can enter another command. VS Code is the default. **Open editor** in a review or task uses it. Under Settings > Development you can set an ending for branch names, such as your initials.
+3. **Choose your editor:** Settings > General lists the editors found on this computer, and you can enter another command. VS Code is the default. **Open editor** in a review or task uses it. Below it, choose the **virtual env** that is already on in every new terminal. Under Settings > Development you can set an ending for branch names, such as your initials.
 4. **Check Runbot:** it is on by default. Change it under Settings > Connections.
 
 Drag Reviews, Development and Skills in the top bar to change their order. Settings is always last.
 
 ## Chrome extension
 
-The extension fills your comments into the PR page. It never submits them.
+The extension fills your comments into the PR page. It also fills your replies to reviewers. It never submits anything.
 
 ### What happens by itself
 
@@ -180,6 +190,19 @@ Under Settings > Connections you set the address, how often it checks, and the n
 
 Community, enterprise and upgrade are always there. Add others, such as `odoo/documentation`, under Settings > Reviews, from the New review window, or with **Add repository** in the row of repositories on a review. There, a PR link also adds that PR to the open review. **Add PR** in the menu of a repository without a PR does the same. WorkLens uses the folder in your Odoo folder when it exists, and otherwise downloads it there. An added repository is checked out only in reviews that have a PR in it. If it contains Odoo modules, the server can load them too. Removing it from the list keeps its folder.
 
+## Terminals
+
+| To do | Press |
+| --- | --- |
+| Paste | **Ctrl+V**, **Ctrl+Shift+V** or **Shift+Insert** |
+| Copy the selected text | **Ctrl+C**, **Ctrl+Shift+C** or **Ctrl+Insert** |
+| Stop a program | **Ctrl+C** with nothing selected |
+| All of these with the mouse | Right-click |
+
+**Virtual env:** choose one under Settings > General, and every new terminal opens with it on, in bash, zsh and fish. **Start server** has its own Python under Settings > Reviews > Folders; when the two differ, Settings tells you and one button makes them the same.
+
+To select text while a program such as Claude uses the mouse itself, hold **Shift** and drag.
+
 ## Security
 
 Claude only runs inside `bwrap`. Without `bwrap`, the app refuses to start it.
@@ -207,7 +230,7 @@ flowchart LR
 - It can write only its results, its login, its cache and this review's conversation. In a development task it can also change the task's code after you approve the plan, but never the git data, so it cannot commit or push.
 - A PR cannot replace the shared skills that review it.
 
-**Not in the sandbox:** the Odoo server and the repository terminals. Starting the server runs the PR's code as you, so only do that for code you trust.
+**Not in the sandbox:** the server terminal and the repository terminals. Starting the server runs the PR's code as you, so only do that for code you trust.
 
 **The app itself:** its web page needs a secret that changes at every start, and requests from other websites are refused.
 
@@ -300,6 +323,7 @@ worklens/
 │   ├── js/settings/      the Settings page
 │   └── css/, vendor/     styles, and xterm.js with the fonts
 ├── extension/            Chrome extension
+├── docs/                 recordings for this page
 └── assets/               icon
 ```
 
@@ -313,9 +337,9 @@ Files in `internal/app`, by the start of their name:
 | `git.go`, `diff.go`, `repos.go` | Git helpers, diff and the list of repositories, for reviews and tasks |
 | `review.go`, `review_*.go` | Reviews: checkout, new commits, rebase, closed PRs, deleting |
 | `dev_task.go`, `dev_actions.go` | Tasks: creating, attached files, buttons |
-| `dev_git.go`, `dev_claude.go`, `dev_tests.go` | Tasks: commits and branches, plan and coding, Odoo tests |
+| `dev_git.go`, `dev_claude.go`, `dev_tests.go`, `dev_pr.go` | Tasks: commits and branches, plan and coding, Odoo tests, comments of reviewers |
 | `claude.go`, `claude_sandbox.go`, `claude_results.go` | Start Claude, its sandbox, and reading what it wrote |
-| `term.go`, `odoo.go`, `skills.go` | Terminals, Odoo servers and databases, skills |
+| `term.go`, `venv.go`, `odoo.go`, `odoo_term.go`, `skills.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal, skills |
 | `github.go`, `runbot.go` | PR details, sign-in and comments, and build results |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 
@@ -333,9 +357,9 @@ The last command prints an address that you can open in Chrome. It keeps its own
 
 | Status | Parts |
 | --- | --- |
-| Works | Interface and in-app terminal with sample data, refusing writes to GitHub, deleting a database, checkout and diff of a real PR, removing a review |
-| Works on a sample | A Claude review in the sandbox, filling a comment on a test page, and the whole Development page and Runbot tab, with small sample repositories and stand-ins for Claude, Odoo and Runbot |
-| Not tested yet | A complete Odoo server start, connecting with a real GitHub token, earlier comments of a real PR, fetch, rebase, a skill with the two servers, the extension on the real GitHub page, and whether the sandbox blocks everything it should. For Development: a task with the real Claude, the tests of a real Odoo module, and pasting a picture in the real window |
+| Works | Interface with sample data, copy, paste and right-click in a terminal of the real window, refusing writes to GitHub, deleting a database, checkout and diff of a real PR, removing a review |
+| Works on a sample | A Claude review in the sandbox, filling a comment on a test page, the server terminal, comments of reviewers with replies on a test page, and the whole Development page and Runbot tab, with small sample repositories and stand-ins for Claude, Odoo and Runbot |
+| Not tested yet | A complete Odoo server start, connecting with a real GitHub token, earlier comments of a real PR, fetch, rebase, a skill with the two servers, the extension on the real GitHub page, also for replies, and whether the sandbox blocks everything it should. For Development: a task with the real Claude, the tests of a real Odoo module, and pasting a picture in the real window |
 
 Automatic tests check that nothing except reading can reach GitHub, that WorkLens never pushes, that the sandbox reaches only the listed hosts, and the git actions of a task. Run them with `go test -tags headless ./...` after `./build.sh`.
 
@@ -348,7 +372,7 @@ Automatic tests check that nothing except reading can reach GitHub, that WorkLen
 | Could not download from GitHub | Check your SSH key with `ssh -T git@github.com` |
 | `bwrap is not installed` | `sudo apt install bubblewrap` |
 | Claude asks to trust the folder | Answer it in the Terminal tab |
-| The server does not start | Read the log in the Server tab, and check that the target branch is right |
+| The server does not start | Read the messages in the terminal of the Server tab, and check that the target branch is right |
 | No notification after a push | Choose an interval in Settings > Reviews |
 | A chosen branch is not found in New task | Check its name, and that it is on this computer or on your GitHub fork |
 | Runbot shows a grey icon | Push the branch first, then press **Check now** in the Runbot tab |
@@ -425,7 +449,11 @@ Each PR is rebased on its own base branch, only in its worktree, and is never pu
 
 ## Server and outputs
 
-The Server tab creates a database (new with demo data, empty, or a copy), installs the changed modules and starts Odoo on a free port. In the Outputs tab you can run any skill. With **Start Odoo for this skill**, it also gets a second server with the base branch, so it can compare before and after. Pictures, GIFs, videos, notes and other files that the skill makes appear in that tab.
+The Server tab creates a database (new with demo data, empty, or a copy), installs the changed modules and starts Odoo on a free port.
+
+The server runs in a normal terminal. **Start server** types the command there for you. Stop it with **Ctrl+C** or **Stop server**. The up arrow brings the command back, so you can change it and run it again. WorkLens also notices a server that you start there by hand.
+
+In the Outputs tab you can run any skill. With **Start Odoo for this skill**, it also gets a second server with the base branch, so it can compare before and after. Pictures, GIFs, videos, notes and other files that the skill makes appear in that tab.
 
 You can delete a database and its filestore in the Server tab, and one or all files in the Outputs tab.
 
@@ -446,6 +474,7 @@ For building your own tasks, from the text of the task to commits that are ready
 5. **Commit:** in the Changes tab, for one or all repositories.
 6. **Push:** copy the command from the **Commits** tab and run it yourself. **New PR page** opens GitHub, where you create the PR.
 7. **Runbot:** see the results in the Runbot tab, and let Claude look at new errors.
+8. **PR comments:** see what reviewers wrote, let Claude make the change or prepare a reply, and post it yourself.
 
 The yellow bar at the top always shows the next step.
 
@@ -476,6 +505,11 @@ sequenceDiagram
   App->>Bot: Ask for the build results
   Bot-->>App: Passed, failed or testing
   App-->>You: Icon and notification
+  App->>Git: Read the comments of reviewers
+  You->>App: Ask Claude to make this change
+  App->>Claude: The comment and its code
+  Claude-->>App: Changed files and a reply
+  You->>Git: Push it, check the filled-in reply and post it
 ```
 
 ## Branch names
@@ -500,6 +534,17 @@ One button gets the latest target branch and puts your work on top. Changes that
 - **Tests** runs only the tests of the modules you changed, on a separate database. The first run installs the modules and takes a while.
 - **Self review** checks your changes with the skills you choose. For each finding, ask Claude to fix it or skip it.
 - **Server** starts Odoo with your changes, also those not committed yet.
+
+## Comments from reviewers
+
+The **PR comments** tab finds the open PRs of the task's branch and shows the comments on them, on lines and on the whole PR. WorkLens looks for new ones during its regular checks and notifies you. This needs a [GitHub token](#github-access), and reading is enough.
+
+- **Ask Claude to make this change** gives Claude the comment and its code. Claude changes the code of the task and prepares a reply. You can add a hint first.
+- **Ask Claude for a reply only** changes no code.
+- **Fill reply on PR** opens the comment in Chrome and fills in your reply. You check it and post it yourself.
+- **Mark as done** is for a comment that needs no answer. It opens again when somebody writes there again.
+
+After a change, commit and push it yourself before you send the reply.
 
 ## Delete a task
 

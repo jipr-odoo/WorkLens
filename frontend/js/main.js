@@ -48,6 +48,11 @@ document.addEventListener('change', async e => {
     await setting({ editor: x.value });
     draw();
     $('#' + id)?.focus();
+  } else if (x.name == 'venv') {
+    U.venv = x.value == 'other';
+    if (!U.venv) await setting({ venv: x.value });
+    draw();
+    $(U.venv ? '#venvdir' : '#' + CSS.escape(id))?.focus();
   } else if (x.dataset.bot) {
     const w = W(),
       n = x.dataset.branch;

@@ -71,7 +71,7 @@ func (a *App) readOut(name, file string) ([]byte, time.Time, error) {
 	return b, st.ModTime(), err
 }
 
-var resultFiles = []string{"findings.json", "comments-result.json", "questions.json", "plan.json", "messages.json"}
+var resultFiles = []string{"findings.json", "comments-result.json", "questions.json", "plan.json", "messages.json", "replies.json"}
 
 // collect reads the files that Claude wrote since the last time.
 func (a *App) collect(name string) {

@@ -18,13 +18,14 @@ document.addEventListener('pointermove', e => {
 
 function draw() {
   if (!S) return;
-  if (drag) {
+  if (drag || picking) {
     waitDraw = true;
     return;
   }
   const full = U.full && U.page == 'work' && W(),
     a = document.activeElement,
     keep = a?.id && a.matches('input,textarea,select') && $('#app').contains(a) ? [a.id, a.value, a.selectionStart, a.selectionEnd] : null;
+  const held = heldTerm();
   const pos = ['main', '.fl', '.find>section', '.pane', 'aside', '#log'].map(s => [s, $('#app ' + s)?.scrollTop]),
     opened = [...document.querySelectorAll('#app details[open]')].map(d => d.id).filter(Boolean);
   $('#app').className = full ? 'full' : '';
@@ -35,6 +36,8 @@ function draw() {
     if (U.tab == 'terminal') showTerm(W());
     if (U.tab == 'diff') showDiff(W());
   }
+  if (['work', 'dev'].includes(U.page) && W() && tabNow() == 'server') showTerm(W(), svTerm(W()));
+  giveBack(held);
   for (const [s, y] of pos) if (y && $('#app ' + s)) $('#app ' + s).scrollTop = y;
   for (const i of opened) if (document.getElementById(i)) document.getElementById(i).open = true;
   if (keep) {

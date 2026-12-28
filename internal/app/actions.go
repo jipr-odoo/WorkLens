@@ -330,7 +330,7 @@ func (a *App) do(action string, q req) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return nil, openChrome(fmt.Sprintf("http://localhost:%d/odoo", r.Port))
+		return nil, openChrome(fmt.Sprintf("http://localhost:%d/odoo", a.serverPort(r)))
 	case "terminal":
 		if _, err := rev(); err != nil {
 			return nil, err

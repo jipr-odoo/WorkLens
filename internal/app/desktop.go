@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // Other programs on the desktop: Chrome, notifications and the clipboard.
@@ -45,6 +46,25 @@ func spawn(dir string, args ...string) error {
 	}
 	go func() { _ = c.Wait() }()
 	return nil
+}
+
+// clipboardText reads the clipboard for a terminal, because the window gives its
+// page no key for that.
+func clipboardText() (string, error) {
+	args := []string{"xclip", "-selection", "clipboard", "-t", "UTF8_STRING", "-o"}
+	if os.Getenv("XDG_SESSION_TYPE") == "wayland" {
+		if _, err := exec.LookPath("wl-paste"); err == nil {
+			args = []string{"wl-paste", "--no-newline", "--type", "text"}
+		}
+	}
+	if _, err := exec.LookPath(args[0]); err != nil {
+		return "", errors.New("xclip is not installed. Install it with: sudo apt install xclip")
+	}
+	t, _ := run(5*time.Second, "", args...) // an error means that there is no text
+	if len(t) > 4<<20 {
+		return "", errors.New("the text on the clipboard is too long for a terminal")
+	}
+	return t, nil
 }
 
 func copyText(t string) error {

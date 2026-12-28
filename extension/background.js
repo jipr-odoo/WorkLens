@@ -27,11 +27,12 @@ chrome.runtime.onInstalled.addListener(async () => {
 // in another tab, the comment goes there and the new tab is closed again. The
 // other tab is not reloaded, so comments you are still writing stay.
 async function handOver(fill, tab) {
+  const reply = !!fill.items[0]?.reply;
   const pr = tab.url?.match(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+\//)?.[0] || fill.url.replace(/files$/, '');
-  const tabs = (await chrome.tabs.query({url: pr + '*'})).filter(t => t.id !== tab.id && /\/pull\/\d+\/(files|changes)/.test(t.url));
+  const tabs = (await chrome.tabs.query({url: reply ? pr.replace(/\/$/, '') + '*' : pr + '*'})).filter(t => t.id !== tab.id && (reply || /\/pull\/\d+\/(files|changes)/.test(t.url)));
   for (const t of tabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))) {
     const ok = await chrome.tabs.sendMessage(t.id, {fill}, {frameId: 0}).catch(() => null);
-    if (ok !== 'taken') continue; // a tab from before the extension was loaded cannot answer
+    if (ok !== 'taken') continue; // a tab from before the extension was loaded cannot answer, and one without the comment does not take a reply
     await chrome.tabs.update(t.id, {active: true});
     await chrome.windows.update(t.windowId, {focused: true});
     await chrome.tabs.remove(tab.id);

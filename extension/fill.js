@@ -108,11 +108,53 @@
       steps(rest, box ? `Filled in for ${where(f)}. Check it and submit it yourself${rest.length ? ', then continue.' : '. That was the last one.'}${several(f) ? ' ' + rangeTip : ''}` : `The comment for ${where(f)} was not filled in.`);
     }});
   }
-  const start = fill => fill.items.length === 1 ? one(fill.items[0]) : all(fill.items);
+  // ---- a reply to a comment ----
+  const talk = f => document.getElementById(f.reply);
+  const shown = b => b.offsetParent && !b.disabled;
+  // The conversation that a comment on the code belongs to.
+  function thread(el) {
+    for (let e = el; e && e !== document.body; e = e.parentElement)
+      if ([...e.querySelectorAll('button, textarea')].some(b => b.matches('textarea') ? !b.closest('.js-previewable-comment-form.is-hidden, form.js-comment-update') : isReply(b))) return e;
+    return null;
+  }
+  const isReply = b => b.matches('.review-thread-reply-button, .js-toggle-inline-comment-form') || /^(reply|write a reply)\b/i.test((b.textContent.trim() || b.placeholder || b.getAttribute('aria-label') || ''));
+  const mainBox = () => { const b = document.getElementById('new_comment_field') || boxes().filter(t => !t.closest('.js-resolvable-timeline-thread-container, .review-thread-component')).at(-1); return b && shown(b) ? b : null };
+  async function answer(f) {
+    const me = ++job, go = () => me === job;
+    await ready;
+    note('WorkLens is looking for the comment');
+    const el = await until(() => talk(f), 20000, go);
+    if (!go()) return;
+    const inCode = f.reply.startsWith('discussion_r'); let box = null;
+    if (el) {
+      for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true; // resolved and outdated ones are folded
+      el.scrollIntoView({block: 'center'}); el.style.outline = '2px solid #0b5d63'; setTimeout(() => { el.style.outline = '' }, 6000);
+      await sleep(400);
+      if (inCode) {
+        const t = thread(el), old = t && [...t.querySelectorAll('textarea')].find(shown), had = new Set(boxes());
+        if (old) box = old;
+        else if (t) { [...t.querySelectorAll('button')].find(b => isReply(b) && shown(b))?.click(); box = await until(() => [...t.querySelectorAll('textarea')].find(shown) || boxes().find(b => !had.has(b)), 4000, go) }
+      } else box = mainBox();
+    }
+    if (!go()) return;
+    if (box && box.value.trim() && box.value.trim() !== f.comment.trim()) { box.scrollIntoView({block: 'center'}); return note('This box already has text from you, so nothing was changed. Your reply is on the clipboard.') }
+    if (!box) {
+      const had = new Set(boxes());
+      note(inCode ? 'Press Reply under the comment. WorkLens fills in your reply when the box opens.' : 'Click in the comment box. Your reply is on the clipboard: paste it with Ctrl+V.');
+      if (!inCode) return;
+      box = await until(() => boxes().find(b => !had.has(b) && !b.value), 180000, go);
+    }
+    if (!go()) return;
+    if (!box) return note('The reply was not filled in. It is on your clipboard: paste it with Ctrl+V.');
+    type(box, f.comment);
+    note('Reply filled in. Check it, then post it yourself.');
+  }
+  const start = fill => fill.items[0].reply ? answer(fill.items[0]) :  fill.items.length === 1 ? one(fill.items[0]) : all(fill.items);
   chrome.runtime.onMessage.addListener((m, _, reply) => {
     if (!m?.fill) return;
+    if (m.fill.items[0].reply && !talk(m.fill.items[0])) return reply('not here');
     reply('taken');
     start(m.fill);
   });
-  if (/^#diff-[0-9a-f]{64}R\d+/.test(location.hash)) chrome.runtime.sendMessage('fill', r => { if (!chrome.runtime.lastError && r?.fill) start(r.fill) });
+  if (/^#(diff-[0-9a-f]{64}R\d+|discussion_r\d+|issuecomment-\d+|pullrequestreview-\d+)/.test(location.hash)) chrome.runtime.sendMessage('fill', r => { if (!chrome.runtime.lastError && r?.fill) start(r.fill) });
 })();

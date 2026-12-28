@@ -64,11 +64,16 @@ type Comment struct {
 	URL      string `json:"url"`
 	Resolved bool   `json:"resolved"`
 	Outdated bool   `json:"outdated"`
-	Status   string `json:"status"` // changed, left, fixed, resolved
+	Status   string `json:"status"` // changed, left, fixed, resolved; for a task open, answered, done, resolved
 	Why      string `json:"why"`
 	Was      string `json:"was"`
 	Now      string `json:"now"`
 	Checked  string `json:"checked"` // PR head the verdict belongs to
+
+	// for a task
+	At    time.Time `json:"at"`
+	Asked time.Time `json:"asked"` // Claude got it, to change the code
+	Draft string    `json:"draft"` // your reply, not posted yet
 }
 
 type Note struct {
@@ -104,6 +109,7 @@ type Review struct {
 type Settings struct {
 	Root     string `json:"root"`
 	Python   string `json:"python"`
+	Venv     string `json:"venv"` // already on in new terminals; empty: none
 	PollMin  int    `json:"pollMin"`
 	Theme    string `json:"theme"`
 	Accent   string `json:"accent"`
