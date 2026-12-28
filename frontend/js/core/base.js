@@ -15,6 +15,10 @@ const U = {
   page: 'work',
   set: 'connect',
   sq: '',
+  eye: false, // comments are shown as on GitHub
+  lines: {}, // the code above such a comment
+  ask: {}, // what you are writing about a finding
+  show: { kind: 'image', skill: '' },
   w: '',
   tab: 'findings',
   f: '',

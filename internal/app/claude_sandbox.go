@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"worklens/internal/gate"
 )
@@ -22,7 +23,7 @@ const outName = "worklens-out" // how that folder is called inside the sandbox
 //     read-only, so skills written for that layout review the PR as they are;
 //   - your skills are there at their usual places, read-only;
 //   - the rest of your home folder, SSH keys, GitHub login, databases, screen
-//     and local network do not exist;
+//     and local network do not exist. A review reaches only its own Odoo server;
 //   - the only writable places are temporary, except the output folder and the
 //     part of ~/.claude where Claude renews its login.
 //
@@ -58,6 +59,18 @@ func (a *App) sandbox(rev *Review, gw *gate.Gate, ports []int, withBase bool, cl
 		"--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--ro-bind", "/etc", "/etc",
 		"--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", "/var", "--tmpfs", "/home", "--dir", h)
 
+	private := a.talks(rev.Name)          // conversations and installed tools of this review only
+	if rev.Dev == nil && len(ports) > 0 { // to try the screens: Chrome, the Python packages of Odoo, and room for tools
+		for _, d := range []string{".local/share", ".cache"} {
+			at := filepath.Join(private, "home", d)
+			if err := os.MkdirAll(at, 0o700); err != nil {
+				return nil, nil, err
+			}
+			add("--bind", at, filepath.Join(h, d))
+		}
+		ro("/opt/google/chrome", "/opt/google/chrome")
+	}
+
 	// Claude itself
 	ro(filepath.Join(h, ".local/share/claude"), filepath.Join(h, ".local/share/claude"))
 	ro(bin, bin)
@@ -74,7 +87,6 @@ func (a *App) sandbox(rev *Review, gw *gate.Gate, ports []int, withBase bool, cl
 			ro(p, p)
 		}
 	}
-	private := a.talks(rev.Name) // conversations of this review only
 	if err := os.MkdirAll(filepath.Join(private, "projects"), 0o700); err != nil {
 		return nil, nil, err
 	}
@@ -89,6 +101,14 @@ func (a *App) sandbox(rev *Review, gw *gate.Gate, ports []int, withBase bool, cl
 	// skills, at the places you keep them
 	add("--tmpfs", filepath.Join(c, "skills"))
 	add("--dir", root)
+	if rev.Dev == nil && len(ports) > 0 {
+		envs := []string{filepath.Join(root, ".venv"), filepath.Dir(filepath.Dir(a.st.settings().Python))}
+		for _, v := range slices.Compact(envs) {
+			if isVenv(v) {
+				ro(v, v)
+			}
+		}
+	}
 	links := [][2]string{}
 	place := func(dir string) {
 		es, _ := os.ReadDir(dir)

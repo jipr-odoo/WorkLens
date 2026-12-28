@@ -48,6 +48,8 @@ document.addEventListener('change', async e => {
     await setting({ editor: x.value });
     draw();
     $('#' + id)?.focus();
+  } else if (id == 'sf') {
+    A.skfrom();
   } else if (x.name == 'venv') {
     U.venv = x.value == 'other';
     if (!U.venv) await setting({ venv: x.value });

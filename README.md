@@ -109,7 +109,7 @@ rm -r ~/.local/share/worklens      # settings, results and updated skill copies
 
 1. **Connect GitHub:** Settings > Connections. This is needed for enterprise and upgrade PR details and for earlier comments. You make a **read-only** token on GitHub's page (the form is filled in for you) and paste it. The odoo organization may have to approve it before it can read enterprise and upgrade.
 2. **Load the Chrome extension**, once on each computer: see [Chrome extension](#chrome-extension). Without it, every finding opens a new tab and you paste the comment yourself.
-3. **Choose your editor:** Settings > General lists the editors found on this computer, and you can enter another command. VS Code is the default. **Open editor** in a review or task uses it. Below it, choose the **virtual env** that is already on in every new terminal. Under Settings > Development you can set an ending for branch names, such as your initials.
+3. **Choose your editor:** Settings > General lists the editors found on this computer, and you can enter another command. VS Code is the default. **Open editor** in a review or task uses it. Under Settings > Development you can set an ending for branch names, such as your initials.
 4. **Check Runbot:** it is on by default. Change it under Settings > Connections.
 
 Drag Reviews, Development and Skills in the top bar to change their order. Settings is always last.
@@ -171,7 +171,7 @@ WorkLens uses the skills that are already on your computer. They are not part of
 - **Outputs tab:** you choose the skill. One whose name ends with `review-ui` is selected first, with the servers turned on.
 - **Development:** choose the skills for coding in the Task tab, and those for checking your own code in the Self review tab. Your choice is remembered for new tasks.
 
-Editing a skill in the app changes the original file, and keeps a backup.
+On the Skills page you can add a skill, also one that Claude writes from your description, edit it, or delete your own.
 
 ## Runbot
 
@@ -199,7 +199,7 @@ Community, enterprise and upgrade are always there. Add others, such as `odoo/do
 | Stop a program | **Ctrl+C** with nothing selected |
 | All of these with the mouse | Right-click |
 
-**Virtual env:** choose one under Settings > General, and every new terminal opens with it on, in bash, zsh and fish. **Start server** has its own Python under Settings > Reviews > Folders; when the two differ, Settings tells you and one button makes them the same.
+Choose a virtual env for new terminals under Settings > General.
 
 To select text while a program such as Claude uses the mouse itself, hold **Shift** and drag.
 
@@ -219,14 +219,14 @@ flowchart LR
   C -->|"can write after you approve the plan"| TASK["Code of a development task"]
   H -->|"socket"| G["Gateway in WorkLens"]
   G -->|"allowed"| A["Claude's servers"]
-  G -.->|"Skills with servers only"| L["The two local Odoo servers<br/>and browser tool downloads"]
+  G -.->|"Reviews only"| L["The Odoo server of this review<br/>and browser tool downloads"]
   G --x X["Everything else"]
 ```
 
 **How the sandbox is set up**
 
 - Claude can read the PR code and your skills, and uses your Claude login.
-- It is not given your SSH keys, GitHub login, databases, screen or other files.
+- It is not given your SSH keys, GitHub login, databases, screen or other files. A review can use its own Odoo server while that runs.
 - It can write only its results, its login, its cache and this review's conversation. In a development task it can also change the task's code after you approve the plan, but never the git data, so it cannot commit or push.
 - A PR cannot replace the shared skills that review it.
 
@@ -339,7 +339,8 @@ Files in `internal/app`, by the start of their name:
 | `dev_task.go`, `dev_actions.go` | Tasks: creating, attached files, buttons |
 | `dev_git.go`, `dev_claude.go`, `dev_tests.go`, `dev_pr.go` | Tasks: commits and branches, plan and coding, Odoo tests, comments of reviewers |
 | `claude.go`, `claude_sandbox.go`, `claude_results.go` | Start Claude, its sandbox, and reading what it wrote |
-| `term.go`, `venv.go`, `odoo.go`, `odoo_term.go`, `skills.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal, skills |
+| `term.go`, `venv.go`, `odoo.go`, `odoo_term.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal |
+| `skills.go`, `skill_new.go` | Finding, updating and editing skills; new ones written by Claude, and deleting |
 | `github.go`, `runbot.go` | PR details, sign-in and comments, and build results |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 
@@ -368,7 +369,7 @@ Automatic tests check that nothing except reading can reach GitHub, that WorkLen
 | Message or problem | What to do |
 | --- | --- |
 | `Go was not found` or missing GTK packages | Repeat steps 1 and 2 of the installation |
-| Settings says GitHub cannot be reached | Your token is still saved, so do not connect again. WorkLens keeps trying. Check your internet connection or DNS |
+| Settings says GitHub cannot be reached | Check your internet connection. Your token is still saved |
 | GitHub's hourly limit is used up | Connect GitHub in Settings, or enter the target branch yourself |
 | Could not download from GitHub | Check your SSH key with `ssh -T git@github.com` |
 | `bwrap is not installed` | `sudo apt install bubblewrap` |
@@ -454,7 +455,7 @@ The Server tab creates a database (new with demo data, empty, or a copy), instal
 
 The server runs in a normal terminal. **Start server** types the command there for you. Stop it with **Ctrl+C** or **Stop server**. The up arrow brings the command back, so you can change it and run it again. WorkLens also notices a server that you start there by hand.
 
-In the Outputs tab you can run any skill. With **Start Odoo for this skill**, it also gets a second server with the base branch, so it can compare before and after. Pictures, GIFs, videos, notes and other files that the skill makes appear in that tab.
+In the Outputs tab you can run any skill. A skill can use the server from the Server tab while it runs. With **Start two Odoo servers to compare**, it also gets one with the base branch. Pictures, GIFs, videos, notes and other files that the skill makes appear in that tab.
 
 You can delete a database and its filestore in the Server tab, and one or all files in the Outputs tab.
 

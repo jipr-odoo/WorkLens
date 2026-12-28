@@ -1314,3 +1314,209 @@ aside .list .ti .tr:hover {
 button.sel {
   background: var(--sel);
 }
+.fgo {
+  margin: 12px 0 14px;
+}
+.fbox {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0 14px;
+  display: grid;
+  gap: 10px;
+  background: var(--bg);
+}
+.fbox .proof {
+  display: block;
+  width: min(100%, 440px);
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+}
+.fbox .proof img,
+.fbox .proof video {
+  display: block;
+  width: 100%;
+}
+.fbox .proof span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+}
+.turns {
+  display: grid;
+  gap: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+.turns p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.turns .me {
+  background: none;
+  border: 1px solid var(--rule);
+}
+.was pre {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.pick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.cmh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 6px;
+  font-weight: 500;
+}
+.cmh button {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+.gh {
+  --line: light-dark(#d1d9e0, #3d444d);
+  --head: light-dark(#f6f8fa, #151b23);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: light-dark(#fff, #0d1117);
+  color: light-dark(#1f2328, #f0f6fc);
+  font:
+    14px/1.5 -apple-system,
+    'Segoe UI',
+    'Noto Sans',
+    Helvetica,
+    Arial,
+    sans-serif;
+}
+.gh .hk {
+  border-bottom: 1px solid var(--line);
+}
+.gh .hk > b,
+.gh .sg > b {
+  display: block;
+  padding: 8px 12px;
+  background: var(--head);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.gh .hk > b,
+.gh .hk div,
+.gh .sg div,
+.gh pre {
+  font:
+    12px/20px 'JetBrains Mono',
+    monospace;
+}
+.gh .hk div,
+.gh .sg div {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0 12px 0 30px;
+}
+.gh .hk div {
+  padding-left: 72px;
+}
+.gh .hk div i {
+  position: absolute;
+  left: 0;
+  width: 44px;
+  text-align: right;
+  font-style: normal;
+  opacity: 0.6;
+}
+.gh .hk p {
+  margin: 8px 12px;
+}
+.gh .ad {
+  background: light-dark(#dafbe1, #2ea04326);
+}
+.gh .rm {
+  background: light-dark(#ffebe9, #f851491a);
+}
+.gh .ad::before,
+.gh .rm::before {
+  position: absolute;
+  left: 12px;
+  content: '+';
+}
+.gh .rm::before {
+  content: '-';
+}
+.gh .hk .ad::before,
+.gh .hk .rm::before {
+  left: 54px;
+}
+.gh .who {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 14px 0;
+  font-size: 13px;
+}
+.gh .who i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--teal);
+  color: #fff;
+  font: 600 12px sans-serif;
+}
+.gh .md {
+  padding: 4px 14px 14px;
+  overflow-wrap: anywhere;
+}
+.gh .md p,
+.gh .md ul,
+.gh .md ol {
+  margin: 8px 0;
+}
+.gh .md ul,
+.gh .md ol {
+  padding-left: 24px;
+}
+.gh .md code {
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: light-dark(#818b981f, #656c7633);
+  font-size: 12px;
+}
+.gh .md pre {
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--head);
+  white-space: pre-wrap;
+}
+.gh .md blockquote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+  opacity: 0.8;
+}
+.gh .md .a {
+  color: light-dark(#0969da, #4493f8);
+}
+.gh .sg {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}

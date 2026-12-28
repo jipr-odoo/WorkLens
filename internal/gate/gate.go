@@ -17,7 +17,7 @@ import (
 // Hosts Claude needs. A leading dot allows every subdomain.
 var ClaudeHosts = []string{".anthropic.com", ".claude.com", "claude.ai", ".claude.ai"}
 
-// The UI review also installs its browser tools.
+// Skills that try the screens also install their browser tools.
 var UIHosts = []string{"pypi.org", "files.pythonhosted.org", "cdn.playwright.dev", "playwright.download.prss.microsoft.com"}
 
 type Gate struct {
@@ -25,8 +25,10 @@ type Gate struct {
 	ls  []net.Listener
 }
 
-// Open starts the gateway, as sockets in dir. Close stops it.
-func Open(dir string, hosts []string, ports []int) (*Gate, error) {
+// Open starts the gateway, as sockets in dir. Close stops it. For each port
+// that the sandbox sees, at gives the port on this computer at that moment, or
+// 0 when nothing may be reached there now.
+func Open(dir string, hosts []string, ports []int, at func(int) int) (*Gate, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
@@ -54,7 +56,12 @@ func Open(dir string, hosts []string, ports []int) (*Gate, error) {
 	for _, p := range ports {
 		if err == nil {
 			err = listen(fmt.Sprintf("p%d.sock", p), func(c net.Conn) {
-				u, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", p), 5*time.Second)
+				to := at(p)
+				if to == 0 {
+					c.Close()
+					return
+				}
+				u, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", to), 5*time.Second)
 				if err != nil {
 					c.Close()
 					return

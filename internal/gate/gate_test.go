@@ -11,7 +11,7 @@ import (
 
 // The sandbox reaches only the listed hosts, and only over HTTPS.
 func TestOnlyListedHosts(t *testing.T) {
-	g, err := Open(filepath.Join(t.TempDir(), "g"), ClaudeHosts, nil)
+	g, err := Open(filepath.Join(t.TempDir(), "g"), ClaudeHosts, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

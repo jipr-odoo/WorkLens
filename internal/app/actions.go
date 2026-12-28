@@ -229,6 +229,16 @@ func (a *App) do(action string, q req) (any, error) {
 			}
 			return nil
 		})
+	case "finding-ask":
+		return nil, a.askFinding(q.Review, q.ID, q.Text)
+	case "finding-undo":
+		return nil, finding(undoFinding)
+	case "finding-stop":
+		return nil, a.stopFinding(q.Review, q.ID)
+	case "finding-show": // Key: image, video or empty; Name: a skill; Text: your note
+		return nil, a.job(q.Review, func(step func(string)) error { return a.showFinding(q.Review, q.ID, q.Key, q.Name, q.Text, step) })
+	case "copy-image":
+		return nil, a.copyImage(q.Review, q.Name)
 	case "comment-status":
 		return nil, edit(func(r *Review) error {
 			for _, c := range r.Comments {

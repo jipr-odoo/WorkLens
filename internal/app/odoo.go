@@ -360,14 +360,8 @@ func (a *App) skillWithServers(name, skillName string, restart bool, step func(s
 		if err := a.startServer(name, k); err != nil {
 			return err
 		}
-		for limit := time.Now().Add(25 * time.Minute); ; time.Sleep(time.Second) {
-			st := a.server(name, k).status()
-			if st == "running" {
-				break
-			}
-			if st != "starting" || time.Now().After(limit) {
-				return fmt.Errorf("the %s server did not start; see its log in the Server tab", k)
-			}
+		if err := a.waitServer(name, k); err != nil {
+			return err
 		}
 	}
 	root := a.st.settings().Root
@@ -377,6 +371,18 @@ func (a *App) skillWithServers(name, skillName string, restart bool, step func(s
 		"Put the scratch files in /tmp. Save the final files (pictures, GIFs, videos, notes) in %s/%s/outputs instead of the project root, and skip any question about deleting them. When you make before and after pictures, name them <number>_<slug>_before and <number>_<slug>_current.",
 		skill.Name, prList(rev), rev.Port, rev.DB, root, root, rev.Port+500, rev.DB, root, root, root, outName)
 	return a.launch(rev, msg, restart, []int{rev.Port, rev.Port + 500}, true)
+}
+
+// serverAt gives the real port of the review's server that Claude knows as port
+// p. Only a server of the Server tab that is on now can be reached.
+func (a *App) serverAt(rev *Review, p int) int {
+	s := a.server(rev.Name, map[bool]string{true: "pr", false: "base"}[p == rev.Port])
+	if !s.on() {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.port
 }
 
 // serverPort is where the server listens: the port of a running one that you

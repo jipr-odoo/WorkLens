@@ -27,6 +27,9 @@ type Skill struct {
 	Copy   bool   `json:"copy"`   // an updated copy is used instead of the checkout's version
 	Update bool   `json:"update"` // the repository has a newer version
 	Linked bool   `json:"linked"` // Claude finds it by itself outside WorkLens too
+	Delete string `json:"delete"` // see howToDelete
+
+	entry string // where Claude finds it: a folder or a link
 }
 
 func (a *App) copies() string { return filepath.Join(a.dir, "skills") }
@@ -66,7 +69,7 @@ func (a *App) skills() []Skill {
 			if err != nil || !exists(filepath.Join(real, "SKILL.md")) {
 				continue
 			}
-			s := Skill{Path: real, Linked: i < 2}
+			s := Skill{Path: real, Linked: i < 2, entry: filepath.Join(dir, n)}
 			for _, repo := range repos {
 				if strings.HasPrefix(real, filepath.Join(root, repo)+"/") {
 					s.Repo = repo
@@ -85,7 +88,7 @@ func (a *App) skills() []Skill {
 			}
 			seen[s.Name] = true
 			s.Desc = frontmatter(s.Path, "description")
-			s.Where = a.short(s.Path)
+			s.Where, s.Delete = a.short(s.Path), a.howToDelete(s)
 			a.mu.Lock()
 			s.Update = a.updates[s.Name]
 			a.mu.Unlock()
@@ -168,6 +171,12 @@ var gitURL = regexp.MustCompile(`^(https://[\w.-]+/[\w./~-]+|git@[\w.-]+:[\w./~-
 // addSkill makes a skill available to Claude the way you do it by hand: a
 // folder or a link in ~/.claude/skills.
 func (a *App) addSkill(from, name, src string) error {
+	if from == "new" {
+		if src == "" {
+			return errors.New("say what the skill should do")
+		}
+		return a.saveNewSkill(name, plainSkill(name, src))
+	}
 	if !nameRe.MatchString(name) {
 		return errors.New("use letters, numbers and dashes for the skill name")
 	}
@@ -179,11 +188,6 @@ func (a *App) addSkill(from, name, src string) error {
 		return err
 	}
 	switch from {
-	case "new":
-		if err := os.Mkdir(dst, 0o755); err != nil {
-			return err
-		}
-		return os.WriteFile(filepath.Join(dst, "SKILL.md"), []byte("---\nname: "+name+"\ndescription: Say what this skill does and when to use it.\n---\n\n# "+name+"\n"), 0o644)
 	case "git":
 		if !gitURL.MatchString(src) {
 			return errors.New("enter a repository link that starts with https:// or git@")

@@ -14,10 +14,11 @@ const tabs = {
     if (!w.findings.length)
       return `<div class="pane"><h2>${on ? 'Claude is working on this review' : Object.keys(w.reviewed).length ? 'The review found nothing to report' : 'No findings yet'}</h2><p class="mut" style="margin:6px 0 14px">${on ? 'Findings appear here when it finishes. You can follow it, and answer its questions, in the terminal.' : `Claude opens in the terminal and uses ${w.skills.length ? w.skills.map(s => '/' + E(s)).join(', ') : 'the skills you choose'}.`}</p>${on ? B('claude', 'Show Claude', '', 'p') : B('review', 'Run review', '', 'p')}</div>`;
     const f = F(w);
-    return `<div class="find"><div class="fl">${w.findings.map(x => B('f', `<b class="${SEV[x.severity]}">${E(x.severity)}</b> <span class="mut">${x.repo}${x.status != 'open' ? ', ' + x.status : ''}</span><br>${E(x.title)}`, x.id, x.status != 'open' ? 'done' : '', cur(x == f))).join('')}<div class="row" style="margin-top:8px">${open(w) ? B('fillall', 'Fill comments on PR', '', 'p', 'title="Choose findings and fill their comments on the PR together. You submit them yourself."') : ''}${on ? B('claude', 'Claude is still open') : B('review', 'Run review again')}</div></div>
+    return `<div class="find"><div class="fl">${w.findings.map(x => B('f', `<b class="${SEV[x.severity]}">${E(x.severity)}</b> <span class="mut">${x.repo}${x.status != 'open' ? ', ' + x.status : ''}</span><br>${E(x.title)}${busyFinding(x) ? `<br><span class="tag">${busyFinding(x)}</span>` : ''}`, x.id, x.status != 'open' ? 'done' : '', cur(x == f))).join('')}<div class="row" style="margin-top:8px">${open(w) ? B('fillall', 'Fill comments on PR', '', 'p', 'title="Choose findings and fill their comments on the PR together. You submit them yourself."') : ''}${on ? B('claude', 'Claude is still open') : B('review', 'Run review again')}</div></div>
 <section><h2>${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
-${f.code?.length ? code(f.code) : ''}
-<label class="f" for="msg">Comment for the PR (edit before using)<textarea id="msg" rows="9">${E(f.comment)}</textarea></label>
+${findBox(w, f)}
+${f.code?.length && !U.eye ? code(f.code) : ''}
+${commentBox(w, f)}
 <div class="row" style="margin-top:12px">${B('line', 'Open line on PR and fill comment', '', 'p')}${B('copy', 'Copy comment')}${B('st', f.status == 'posted' ? 'Reopen' : 'Mark as posted', 'posted')}${B('st', f.status == 'dismissed' ? 'Reopen' : 'Dismiss', 'dismissed', 'q')}</div></section></div>`;
   },
   comments(w) {
@@ -50,7 +51,7 @@ ${c.replies.map(r => `<div class="quote reply"><b>${E(r.by)}</b><br>${E(r.body)}
           : `<span class="ft">${E(f.name.includes('.') ? f.name.split('.').pop().toUpperCase() : 'FILE')}</span>`;
     return `<div class="pane"><div class="row"><h2>Outputs</h2><span class="sp"></span>${w.outs.length ? B('outdel', 'Delete all') : ''}${B('outfolder', 'Show the folder')}</div><p class="mut" style="margin:6px 0 12px">Files that your skills make for this review: pictures, GIFs, videos, notes or tables. Findings have their own tab.</p>
 <div class="row"><label for="osk">Skill</label><select id="osk" style="width:auto;max-width:100%">${S.skills.map(x => `<option ${x.name == k?.name ? 'selected' : ''}>${E(x.name)}</option>`).join('')}</select>${B('outrun', 'Run skill', '', 'p', k && !w.job ? '' : 'disabled')}</div>
-<label class="sk" style="border:0"><input type="checkbox" id="osv" ${outServers(w) ? 'checked' : ''}><span>Start Odoo for this skill<br><span class="mut">One server with the PR and one with its base branch, so the skill can try both. Needed for skills that test the screens. The first start takes a few minutes.</span></span></label>
+<label class="sk" style="border:0"><input type="checkbox" id="osv" ${outServers(w) ? 'checked' : ''}><span>Start two Odoo servers to compare<br><span class="mut">One server with the PR and one with its base branch, for skills that compare before and after. The first start takes a few minutes. Without this, a skill uses your server from the Server tab, if it is running.</span></span></label>
 ${w.outs.length ? `<div class="shots">${w.outs.map(f => B('out', pic(f) + E(f.name), f.name)).join('')}</div>` : '<p style="margin-top:16px">No files yet.</p>'}</div>`;
   },
   bot: w => botTabW(w),

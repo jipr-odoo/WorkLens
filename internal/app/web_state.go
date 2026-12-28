@@ -54,7 +54,7 @@ func (a *App) getState(w http.ResponseWriter, r *http.Request) {
 	}
 	sk, eds, old, set, dark := a.skills(), editors(), len(a.leftovers()), a.st.settings(), systemDark()
 	a.mu.Lock()
-	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "gh": a.gh, "job": a.jobs[""], "systemDark": dark,
+	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "draft": a.draft(), "drafting": a.stopDraft != nil, "deletedSkills": a.short(a.deletedSkills()), "gh": a.gh, "job": a.jobs[""], "systemDark": dark,
 		"polled": a.polled, "extSeen": a.extSeen, "pollError": a.pollErr, "extension": a.short(filepath.Join(a.dir, "chrome-extension")), "extPath": filepath.Join(a.dir, "chrome-extension")}
 	a.mu.Unlock()
 	reply(w, res, nil)

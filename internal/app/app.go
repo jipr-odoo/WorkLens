@@ -53,6 +53,8 @@ type App struct {
 	tracks  map[string]string
 	bots    map[string]*Bot // branch -> last builds
 	extSeen bool            // the Chrome extension has contacted us
+
+	stopDraft func() // while Claude writes a skill
 }
 
 // Files are built into the program.
@@ -226,6 +228,9 @@ func (a *App) MayClose() bool {
 func (a *App) Shutdown() {
 	a.mu.Lock()
 	l := slices.Collect(maps.Keys(a.servers))
+	if a.stopDraft != nil {
+		a.stopDraft()
+	}
 	a.mu.Unlock()
 	var wg sync.WaitGroup
 	for _, k := range l {

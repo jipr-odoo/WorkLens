@@ -50,6 +50,12 @@ type Finding struct {
 	Status    string `json:"status"` // open, posted, dismissed
 	Edited    bool   `json:"edited"`
 	Code      []Line `json:"code"`
+
+	Busy   string  `json:"busy"` // Claude works on it: ask or proof
+	Talk   []Turn  `json:"talk"`
+	Drop   bool    `json:"drop"` // Claude thinks it is not a real problem
+	Before *Before `json:"before,omitempty"`
+	Proof  *Proof  `json:"proof,omitempty"`
 }
 
 type Comment struct {
@@ -168,6 +174,9 @@ func openStore(dir string) (*Store, error) {
 	}
 	for _, r := range st.s.Reviews {
 		r.fill()
+		for _, f := range r.Findings {
+			f.Busy = "" // no Claude is open yet
+		}
 		if r.Dev != nil && r.Dev.Tests != nil && r.Dev.Tests.State == "running" { // the app was closed during the tests
 			r.Dev.Tests.State = "stopped"
 		}

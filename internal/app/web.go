@@ -23,6 +23,7 @@ func (a *App) Handler() http.Handler {
 	m.HandleFunc("GET /api/state", a.getState)
 	m.HandleFunc("GET /api/events", a.events)
 	m.HandleFunc("GET /api/diff", a.getDiff)
+	m.HandleFunc("GET /api/lines", a.getLines)
 	m.HandleFunc("GET /api/log", a.getLog)
 	m.HandleFunc("PUT /upload", a.putUpload)
 	m.HandleFunc("GET /api/skill", a.getSkill)

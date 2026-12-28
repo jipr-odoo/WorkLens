@@ -71,7 +71,7 @@ func (a *App) readOut(name, file string) ([]byte, time.Time, error) {
 	return b, st.ModTime(), err
 }
 
-var resultFiles = []string{"findings.json", "comments-result.json", "questions.json", "plan.json", "messages.json", "replies.json"}
+var resultFiles = []string{"findings.json", "comments-result.json", "questions.json", "plan.json", "messages.json", "replies.json", "finding-answer.json", "proof.json"}
 
 // collect reads the files that Claude wrote since the last time.
 func (a *App) collect(name string) {
@@ -98,6 +98,10 @@ func (a *App) collect(name string) {
 			err = a.takeFindings(name, b)
 		} else if file == "comments-result.json" {
 			err = a.takeVerdicts(name, b)
+		} else if file == "finding-answer.json" {
+			err = a.takeAnswer(name, b)
+		} else if file == "proof.json" {
+			err = a.takeProof(name, b)
 		}
 		if err != nil {
 			continue // probably half written; tried again shortly
@@ -187,6 +191,7 @@ func (a *App) takeFindings(name string, b []byte) error {
 			if o := old[key(f)]; o != nil {
 				used[o.ID] = true
 				f.ID, f.Status = o.ID, o.Status
+				f.Busy, f.Talk, f.Drop, f.Before, f.Proof = o.Busy, o.Talk, o.Drop, o.Before, o.Proof
 				if o.Edited {
 					f.Comment, f.Edited = o.Comment, true
 				}
@@ -236,16 +241,7 @@ func (a *App) checkComments(name string) error {
 	}
 	a.dropResults(name, "comments-result.json")
 	msg := fmt.Sprintf("Check whether the earlier review comments in ./%[1]s/comments.json are settled by the PR code as it is now. For each one read the current code around it and any reply. Then write ./%[1]s/comments-result.json with the Write tool: a JSON array of {\"id\": \"the comment id\", \"fixed\": true or false, \"why\": \"one short plain sentence\"}. Say fixed only when the code really does what the comment asked, or the discussion settled it.", outName)
-	if t := a.openTerm(name); t != nil {
-		t.mu.Lock()
-		same := t.head == heads(rev)
-		t.mu.Unlock()
-		if same {
-			go t.say(msg)
-			return nil
-		}
-	}
-	return a.launch(rev, msg, true, nil, false)
+	return a.sayTo(rev, msg)
 }
 
 func (a *App) takeVerdicts(name string, b []byte) error {

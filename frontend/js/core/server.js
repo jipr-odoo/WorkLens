@@ -95,6 +95,10 @@ async function refresh() {
       look();
       draw();
     }
+    if (U.draft && S.draft && !S.drafting) {
+      U.draft = false;
+      if (U.page == 'skills' && !$('#dlg').open) A.skdraft();
+    }
   } catch (e) {
     toast(e.message, true);
   }
@@ -144,6 +148,10 @@ function listen() {
       draw();
     }
     if (d.type == 'replies') toast('Claude wrote the replies. See them in the PR comments tab');
+    if (d.type == 'skill') {
+      toast(`Claude wrote the skill ${d.text}. Check it on the Skills page`);
+      U.draft = true;
+    }
     if (d.type == 'created') {
       U.w = d.text;
       U.page = 'work';

@@ -100,6 +100,29 @@ func (a *App) doApp(action string, q req) (any, error) {
 		err := a.addSkill(q.From, q.Name, strings.TrimSpace(q.Text))
 		a.changed()
 		return nil, err
+	case "skill-draft": // Key: the text to change, empty for a new one
+		return nil, a.draftSkill(q.Name, q.Text, q.Key)
+	case "skill-draft-stop":
+		a.mu.Lock()
+		if a.stopDraft != nil {
+			a.stopDraft()
+		}
+		a.mu.Unlock()
+	case "skill-draft-save":
+		err := a.saveNewSkill(q.Name, q.Text)
+		if err == nil {
+			err = a.dropDraft()
+		}
+		a.changed()
+		return nil, err
+	case "skill-draft-drop":
+		err := a.dropDraft()
+		a.changed()
+		return nil, err
+	case "skill-delete":
+		err := a.deleteSkill(q.Name)
+		a.changed()
+		return nil, err
 	case "skill-check":
 		return nil, a.job("", func(step func(string)) error {
 			step("Checking the skills for updates")
