@@ -22,7 +22,7 @@ ${f.code?.length ? code(f.code) : ''}
   },
   comments(w) {
     if (!w.comments.length)
-      return `<div class="pane"><h2>${w.loaded ? 'No earlier comments on these PRs' : 'Earlier comments are not loaded yet'}</h2><p class="mut" style="margin:6px 0 14px">${S.gh.state == 'ok' ? 'Review comments already on the PRs appear here.' : 'Connect GitHub first to read the comments on the PRs.'}</p>${S.gh.state == 'ok' ? B('comload', 'Load comments from GitHub', '', 'p') : B('page', 'Connect GitHub', 'settings', 'p')}</div>`;
+      return `<div class="pane"><h2>${w.loaded ? 'No earlier comments on these PRs' : 'Earlier comments are not loaded yet'}</h2><p class="mut" style="margin:6px 0 14px">${S.gh.state == 'ok' ? 'Review comments already on the PRs appear here.' : S.gh.state == 'wait' ? 'GitHub cannot be reached right now. Your token is saved, and WorkLens keeps trying by itself.' : 'Connect GitHub first to read the comments on the PRs.'}</p>${S.gh.state == 'wait' ? '' : S.gh.state == 'ok' ? B('comload', 'Load comments from GitHub', '', 'p') : B('page', 'Connect GitHub', 'settings', 'p')}</div>`;
     const c = C(w),
       n = w.comments.filter(c => c.status == 'changed').length;
     return `<div class="find"><div class="fl">${w.comments.map(x => B('c', `<b class="${ST[x.status][1]}">${ST[x.status][0]}</b> <span class="mut">${x.repo}</span><br>${E(first(x.body))}`, x.id, '', cur(x == c))).join('')}<div class="row" style="margin-top:8px">${B('comload', 'Reload')}${n ? B('comcheck', `Let Claude check ${n}`, '', 'p') : ''}</div></div>

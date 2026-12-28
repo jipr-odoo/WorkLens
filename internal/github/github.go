@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -89,8 +90,15 @@ func send(token, method, path string, body []byte, into any) (http.Header, error
 		r.Header.Set("Authorization", "Bearer "+token)
 	}
 	res, err := client.Do(r)
+	if dial := (*net.OpError)(nil); errors.As(err, &dial) && dial.Op == "dial" { // it never reached GitHub, so once more
+		time.Sleep(retryWait)
+		if r.GetBody != nil {
+			r.Body, _ = r.GetBody()
+		}
+		res, err = client.Do(r)
+	}
 	if err != nil {
-		return nil, err
+		return nil, unreached(err)
 	}
 	defer res.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))
@@ -115,9 +123,27 @@ func send(token, method, path string, body []byte, into any) (http.Header, error
 	return res.Header, json.Unmarshal(b, into)
 }
 
+var retryWait = time.Second
+
+// unreached says in plain words why there is no answer.
+func unreached(err error) error {
+	var dns *net.DNSError
+	var dial *net.OpError
+	var out net.Error
+	switch {
+	case errors.As(err, &dns):
+		return fmt.Errorf("your computer could not look up the address of %s (DNS). Check your internet connection", dns.Name)
+	case errors.As(err, &out) && out.Timeout():
+		return errors.New("GitHub did not answer in time. Check your internet connection")
+	case errors.As(err, &dial):
+		return errors.New("GitHub could not be reached. Check your internet connection")
+	}
+	return err
+}
+
 // User is the owner of a token, and what the token may do.
 type User struct {
-	State  string            `json:"state"` // none, ok
+	State  string            `json:"state"` // none, ok, or wait: there is a token, but GitHub has not answered yet
 	Name   string            `json:"user"`
 	Error  string            `json:"error"`
 	Rights string            `json:"rights"` // see Who

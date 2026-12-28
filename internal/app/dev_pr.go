@@ -86,10 +86,10 @@ func waits(c *Comment) bool { return !c.Resolved && c.Status != "answered" && c.
 
 // loadTaskComments reads the PRs of a task. New comments give a notification.
 func (a *App) loadTaskComments(name string, asked bool) error {
-	me := a.ghUser()
-	if me == "" {
-		return errors.New("connect GitHub in Settings to load the comments")
+	if err := a.needGitHub(); err != nil {
+		return err
 	}
+	me := a.ghUser()
 	rev, err := a.st.review(name)
 	if err != nil {
 		return err

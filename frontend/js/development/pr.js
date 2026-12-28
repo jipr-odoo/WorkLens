@@ -26,7 +26,9 @@ function notesTab(t) {
     prs = Object.entries(d.prs),
     off = working2(t),
     m = mem(t.name);
-  if (S.gh.state != 'ok')
+  if (S.gh.state == 'wait' && !l.length)
+    return none('Waiting for GitHub', 'GitHub cannot be reached right now. Your token is saved, and WorkLens keeps trying by itself.');
+  if (S.gh.state == 'none')
     return none(
       'Connect GitHub to see the comments',
       'WorkLens reads what reviewers write on your PR. It never writes to GitHub.',

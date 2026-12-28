@@ -114,7 +114,11 @@ func (a *App) doApp(action string, q req) (any, error) {
 	case "gh-cancel":
 		return nil, a.ghDisconnect()
 	case "gh-test":
-		go func() { a.ghRefresh(); a.ghTest() }()
+		go func() {
+			if a.ghRefresh(); a.ghUser() != "" {
+				a.ghTest()
+			}
+		}()
 	case "settings":
 		err := a.st.edit(func(s *State) error { return setSettings(&s.Settings, q.Settings) })
 		a.changed()

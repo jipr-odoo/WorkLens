@@ -368,6 +368,7 @@ Automatic tests check that nothing except reading can reach GitHub, that WorkLen
 | Message or problem | What to do |
 | --- | --- |
 | `Go was not found` or missing GTK packages | Repeat steps 1 and 2 of the installation |
+| Settings says GitHub cannot be reached | Your token is still saved, so do not connect again. WorkLens keeps trying. Check your internet connection or DNS |
 | GitHub's hourly limit is used up | Connect GitHub in Settings, or enter the target branch yourself |
 | Could not download from GitHub | Check your SSH key with `ssh -T git@github.com` |
 | `bwrap is not installed` | `sudo apt install bubblewrap` |

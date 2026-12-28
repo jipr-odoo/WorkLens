@@ -1,6 +1,8 @@
 package github
 
 import (
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -48,5 +50,41 @@ func TestOnlyReads(t *testing.T) {
 	}
 	if err := send("GET", "away", ""); err == nil || !strings.Contains(err.Error(), "refused") {
 		t.Error("followed a redirect to another server:", err)
+	}
+}
+
+type flaky struct {
+	fails, calls int
+	err          error
+}
+
+func (f *flaky) RoundTrip(r *http.Request) (*http.Response, error) {
+	if f.calls++; f.calls <= f.fails {
+		return nil, &net.OpError{Op: "dial", Err: f.err}
+	}
+	w := httptest.NewRecorder()
+	_, _ = w.WriteString(`{"login":"sam"}`)
+	return w.Result(), nil
+}
+
+// A network problem is tried once more and is never taken for a bad token.
+func TestUnreached(t *testing.T) {
+	old, wait := client, retryWait
+	retryWait = 0
+	defer func() { client, retryWait = old, wait }()
+	dns := &net.DNSError{Err: "i/o timeout", Name: "api.github.com", IsTimeout: true}
+	client = &http.Client{Transport: &flaky{fails: 1, err: dns}}
+	if u, err := Who("x"); err != nil || u.Name != "sam" {
+		t.Errorf("no second try: %v %v", u, err)
+	}
+	for _, c := range []struct {
+		err  error
+		want string
+	}{{dns, "(DNS)"}, {errors.New("connection refused"), "could not be reached"}} {
+		f := &flaky{fails: 9, err: c.err}
+		client = &http.Client{Transport: f}
+		if _, err := Who("x"); err == nil || errors.Is(err, ErrToken) || !strings.Contains(err.Error(), c.want) || f.calls != 2 {
+			t.Errorf("got %v after %d calls", err, f.calls)
+		}
 	}
 }

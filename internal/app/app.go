@@ -82,6 +82,9 @@ func New(home, dir string, port int, files Files) (*App, error) {
 	if err := os.WriteFile(a.box, files.Box, 0o755); err != nil {
 		return nil, err
 	}
+	if a.ghToken() != "" {
+		a.gh.State = "wait"
+	}
 	return a, a.writeExtension()
 }
 
@@ -161,7 +164,7 @@ func (a *App) job(review string, f func(step func(string)) error) error {
 }
 
 func (a *App) Loop() {
-	go func() { a.ghRefresh(); _ = a.checkClosed(true); a.changed() }()
+	go func() { a.ghRefresh(); go a.ghKeep(); _ = a.checkClosed(true); a.changed() }()
 	go func() { _ = a.checkSkills() }()
 	go func() {
 		for _, r := range a.st.reviews() {

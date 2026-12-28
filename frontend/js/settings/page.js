@@ -17,7 +17,10 @@ const setHits = () => {
 };
 
 const setMenu = () => {
-  const n = { connect: S.gh.state == 'ok' ? '' : 'GitHub not connected', space: S.leftovers ? 'Leftovers to delete' : '' };
+  const n = {
+    connect: { none: 'GitHub not connected', wait: S.gh.error && 'GitHub not reached' }[S.gh.state] || '',
+    space: S.leftovers ? 'Leftovers to delete' : '',
+  };
   return SETS()
     .map(g =>
       B(

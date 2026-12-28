@@ -39,7 +39,7 @@ function closedNote(w) {
 function work() {
   const w = W();
   if (!w)
-    return `<main class="full"><div class="empty"><h1>Start your first review</h1><p class="mut">Paste a community, enterprise or upgrade PR. WorkLens checks it out in its own worktree, so your own checkouts stay as they are.</p>${working(S.job)}<div class="row">${B('new', 'New review', '', 'p')}${S.gh.state == 'ok' ? '' : B('page', 'Connect GitHub', 'settings:connect')}</div></div></main>`;
+    return `<main class="full"><div class="empty"><h1>Start your first review</h1><p class="mut">Paste a community, enterprise or upgrade PR. WorkLens checks it out in its own worktree, so your own checkouts stay as they are.</p>${working(S.job)}<div class="row">${B('new', 'New review', '', 'p')}${S.gh.state == 'none' ? B('page', 'Connect GitHub', 'settings:connect') : ''}</div></div></main>`;
   if (U.full) return `<main>${bar(w)}${working(w.job)}${tabs[U.tab](w)}</main>`;
   const n = news(w),
     conf = prs(w).filter(r => w.prs[r].conflict);

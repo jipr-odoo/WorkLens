@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 	"worklens/internal/github"
 )
 
@@ -22,7 +23,7 @@ var errNoAccess = errors.New("not found, or it is private and WorkLens has no to
 
 // prInfo reads a PR. Public repositories work without a token too.
 func (a *App) prInfo(repo string, n int) (prInfo, error) {
-	if (repo == "enterprise" || repo == "upgrade") && a.ghUser() == "" {
+	if (repo == "enterprise" || repo == "upgrade") && a.ghToken() == "" {
 		return prInfo{}, errNoAccess
 	}
 	var d struct {
@@ -50,24 +51,56 @@ func (a *App) ghUser() string {
 	return a.gh.Name
 }
 
-// ghRefresh checks the saved token.
+// ghRefresh checks the saved token. Only GitHub itself can say that a token is
+// no good. When there is no answer, the token stays and ghKeep asks again.
 func (a *App) ghRefresh() {
 	t := a.ghToken()
 	g := github.User{State: "none"}
 	if t != "" {
-		if w, err := github.Who(t); err != nil {
-			g.Error = "The saved token could not be used: " + err.Error()
-		} else {
+		if w, err := github.Who(t); err == nil {
 			g = w
+		} else if g.Error = err.Error(); !errors.Is(err, github.ErrToken) {
+			g.State = "wait"
 		}
 	}
 	a.mu.Lock()
-	if g.State == "ok" {
-		g.Access = a.gh.Access
+	if t == a.ghToken() && (g.State != "wait" || a.gh.State != "ok") { // else you changed it meanwhile, or it already works
+		if g.State == "ok" {
+			g.Access = a.gh.Access
+		}
+		a.gh = g
 	}
-	a.gh = g
 	a.mu.Unlock()
 	a.changed()
+}
+
+// ghKeep asks again until GitHub has answered: soon at first, then each minute.
+func (a *App) ghKeep() {
+	for wait := ghFirst; ; wait = min(2*wait, time.Minute) {
+		time.Sleep(wait)
+		a.mu.Lock()
+		s := a.gh.State
+		a.mu.Unlock()
+		if s != "wait" {
+			return
+		}
+		a.ghRefresh()
+	}
+}
+
+var ghFirst = 5 * time.Second
+
+// needGitHub tells why something that needs your sign-in cannot be done now.
+func (a *App) needGitHub() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	switch a.gh.State {
+	case "ok":
+		return nil
+	case "wait":
+		return errors.New("GitHub cannot be reached right now. Your token is saved and WorkLens keeps trying")
+	}
+	return errors.New("connect GitHub in Settings first")
 }
 
 func (a *App) ghTest() {
@@ -164,10 +197,10 @@ func (a *App) threads(repo string, num int, head, me string) ([]*Comment, error)
 
 // loadComments reads the review comments already on the PRs of a review.
 func (a *App) loadComments(name string) error {
-	me := a.ghUser()
-	if me == "" {
-		return errors.New("connect GitHub in Settings to load the comments")
+	if err := a.needGitHub(); err != nil {
+		return err
 	}
+	me := a.ghUser()
 	rev, err := a.st.review(name)
 	if err != nil {
 		return err
@@ -214,8 +247,8 @@ func (a *App) prOf(repo, state, owner, branch string) (int, error) {
 
 // match finds PRs with the same branch name in the other repositories.
 func (a *App) match(repo string, n int) (any, error) {
-	if a.ghUser() == "" {
-		return nil, errors.New("connect GitHub in Settings to find the matching PRs")
+	if err := a.needGitHub(); err != nil {
+		return nil, err
 	}
 	if slugOf(repo) == "" || n <= 0 {
 		return nil, errors.New("enter one PR first")

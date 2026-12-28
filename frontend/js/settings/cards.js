@@ -2,6 +2,8 @@
 // The cards in Settings.
 
 const ghView = {
+  wait: () =>
+    `<p><b class="warn">${S.gh.error ? 'GitHub cannot be reached right now' : 'Checking the connection'}</b></p><p class="mut">Your token is saved, so you do not need to connect again. WorkLens keeps trying by itself.</p>${S.gh.error ? `<p style="margin-top:6px">The reason: ${E(S.gh.error)}.</p>` : ''}<div class="row" style="margin-top:10px">${B('ghtest', 'Try now', '', 'p')}${B('ghcancel', 'Disconnect')}</div>`,
   none: () =>
     `<p>Not connected. Connect to read private PRs and earlier comments.</p>${S.gh.error ? `<p class="bad">${E(S.gh.error)}</p>` : ''}<div class="row" style="margin-top:10px">${B('ghlogin', 'Connect GitHub (read only)', '', 'p')}</div>`,
   ok: () =>
