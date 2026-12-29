@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -27,6 +28,9 @@ var extension embed.FS
 //go:embed assets/worklens-box
 var box []byte
 
+//go:embed VERSION
+var version string
+
 func main() {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -35,7 +39,13 @@ func main() {
 	dir := flag.String("data", filepath.Join(home, ".local/share/worklens"), "folder for WorkLens' own data")
 	port := flag.Int("port", app.Port, "local port")
 	headless := flag.Bool("headless", false, "no window: print the address and wait")
+	show := flag.Bool("version", false, "print the version and stop")
 	flag.Parse()
+	version = strings.TrimSpace(version)
+	if *show {
+		fmt.Println(version)
+		return
+	}
 	if *port == app.Port && app.AlreadyOpen(*dir) {
 		return
 	}
@@ -43,7 +53,7 @@ func main() {
 	if err != nil {
 		fatal(fmt.Errorf("port %d is used by another program: %w", *port, err))
 	}
-	a, err := app.New(home, *dir, *port, app.Files{Frontend: folder(frontend, "frontend"), Extension: folder(extension, "extension"), Box: box})
+	a, err := app.New(home, *dir, *port, app.Files{Frontend: folder(frontend, "frontend"), Extension: folder(extension, "extension"), Box: box, Version: version})
 	if err != nil {
 		fatal(err)
 	}
@@ -52,14 +62,18 @@ func main() {
 	go func() { _ = srv.Serve(l) }()
 	go a.Loop()
 	if *headless {
-		fmt.Println(a.StartURL())
 		s := make(chan os.Signal, 1)
+		a.Quit = func() { s <- syscall.SIGTERM }
+		fmt.Println(a.StartURL())
 		signal.Notify(s, syscall.SIGINT, syscall.SIGTERM)
 		<-s
 	} else {
 		window(a)
 	}
 	a.Shutdown()
+	if err := a.StartAgain(); err != nil {
+		fatal(err)
+	}
 }
 
 func folder(f embed.FS, name string) fs.FS {

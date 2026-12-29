@@ -14,7 +14,7 @@ Both recordings use sample data, with stand-ins for GitHub, Claude and Odoo.
 
 | Part | What is in it |
 | --- | --- |
-| **[1. General](#1-general)** | [Points to remember](#points-to-remember) · [Install](#install-on-ubuntu) · [First setup](#first-setup) · [Chrome extension](#chrome-extension) · [Skills](#skills) · [Runbot](#runbot) · [Repositories](#repositories) · [Terminals](#terminals) · [Security](#security) · [Tech stack](#tech-stack) · [How it is made](#how-it-is-made) · [Build and test](#build-and-test) · [Problems](#problems) · [License](#license) |
+| **[1. General](#1-general)** | [Points to remember](#points-to-remember) · [Install](#install-on-ubuntu) · [First setup](#first-setup) · [Chrome extension](#chrome-extension) · [Updates](#updates) · [Skills](#skills) · [Runbot](#runbot) · [Repositories](#repositories) · [Terminals](#terminals) · [Security](#security) · [Tech stack](#tech-stack) · [How it is made](#how-it-is-made) · [Build and test](#build-and-test) · [Problems](#problems) · [License](#license) |
 | **[2. Reviews](#2-reviews)** | [Use it](#review-a-pr) · [The flow](#flow-of-a-review) · [New code from the developer](#when-the-developer-pushes-again) · [Rebase](#rebase-a-review) · [Server and outputs](#server-and-outputs) · [Remove](#remove-a-review) |
 | **[3. Development](#3-development)** | [Use it](#work-on-a-task) · [The flow](#flow-of-a-task) · [Branch names](#branch-names) · [Commits](#commits) · [Fetch and rebase](#fetch-and-rebase) · [Tests, self review and server](#tests-self-review-and-server) · [PR comments](#comments-from-reviewers) · [Delete](#delete-a-task) |
 
@@ -162,6 +162,18 @@ It runs on GitHub PR pages, talks only to WorkLens on your own computer, and doe
 | You deleted `~/.local/share/worklens` | Start WorkLens, then load the extension again |
 
 Do not share the `chrome-extension` folder from your data folder or put it on GitHub, because it has your key in it. The `extension/` folder in this project has no key.
+
+## Updates
+
+WorkLens looks once a day for a new [release](https://github.com/jipr-odoo/WorkLens/releases). A new first number, like `2.0.0`, shows an **Update** button; smaller ones only a short message and a line in About. **Update now** gets it, runs `./build.sh` and asks before it restarts. If you changed files in the WorkLens folder, it shows the commands instead.
+
+To make a release, change `VERSION`, commit, and push a tag with the same number. GitHub makes the release, and the text of the tag is what people see:
+
+```bash
+git tag -a v1.1.0 -m "- First new thing
+- Second new thing"
+git push origin main v1.1.0
+```
 
 ## Skills
 
@@ -342,6 +354,7 @@ Files in `internal/app`, by the start of their name:
 | `term.go`, `venv.go`, `odoo.go`, `odoo_term.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal |
 | `skills.go`, `skill_new.go`, `skill_uses.go` | Finding, updating and editing skills; new ones written by Claude, and deleting |
 | `github.go`, `runbot.go` | PR details, sign-in and comments, and build results |
+| `update.go` | New versions of WorkLens |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 
 ## Build and test

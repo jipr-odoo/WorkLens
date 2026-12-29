@@ -33,7 +33,7 @@ function draw() {
     opened = [...document.querySelectorAll('#app details[open]')].map(d => d.id).filter(Boolean);
   $('#app').className = full ? 'full' : '';
   $('#app').innerHTML =
-    `${full ? '' : `<header>${logo()}${navs()}${B('page', 'Settings', 'settings', '', cur(U.page == 'settings'))}<span class="sp"></span><div class="th" role="group" aria-label="Appearance">${ICONS.map(([v, t, d]) => B('theme', icon(d), v, '', `title="${t}" aria-label="${t}" aria-pressed="${v == S.settings.theme}"`)).join('')}</div></header>`}${U.page == 'work' ? work() : U.page == 'dev' ? devPage() : U.page == 'settings' ? settingsPage() : skillsPage()}<footer>${S.pollError ? `<span class="bad">${E(S.pollError)}</span>` : S.polled > '2000' ? `Checked GitHub for new code at ${time(S.polled)}` : 'Not checked for new code yet'}${B('checknow', 'Check now', '', 'q')}</footer>`;
+    `${full ? '' : `<header>${logo()}${navs()}${B('page', 'Settings', 'settings', '', cur(U.page == 'settings'))}<span class="sp"></span>${upBtn()}<div class="th" role="group" aria-label="Appearance">${ICONS.map(([v, t, d]) => B('theme', icon(d), v, '', `title="${t}" aria-label="${t}" aria-pressed="${v == S.settings.theme}"`)).join('')}</div></header>`}${U.page == 'work' ? work() : U.page == 'dev' ? devPage() : U.page == 'settings' ? settingsPage() : skillsPage()}<footer>${S.pollError ? `<span class="bad">${E(S.pollError)}</span>` : S.polled > '2000' ? `Checked GitHub for new code at ${time(S.polled)}` : 'Not checked for new code yet'}${B('checknow', 'Check now', '', 'q')}</footer>`;
   if (U.page == 'dev' && Task() && tabNow() == 'terminal') showTerm(Task());
   if (U.page == 'work' && W()) {
     if (U.tab == 'terminal') showTerm(W());

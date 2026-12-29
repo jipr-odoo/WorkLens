@@ -1881,3 +1881,183 @@ button.sel {
   width: 100%;
   font-size: 13.5px;
 }
+
+header .upb {
+  background: #f5a524;
+  color: #1c1400;
+  border-color: transparent;
+  font-weight: 600;
+  margin-right: 8px;
+}
+#upn {
+  position: fixed;
+  right: 18px;
+  bottom: 52px;
+  z-index: 6;
+  width: min(380px, calc(100vw - 36px));
+}
+#upn .nt {
+  margin: 0;
+}
+.upv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--rule);
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.upauto {
+  margin: 10px 0 16px;
+}
+.upl {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.upl li {
+  margin: 5px 0;
+}
+.upw {
+  border: 1px solid var(--rule);
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 14px;
+}
+.upw p {
+  margin: 4px 0 0;
+}
+.upw pre {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  overflow-x: auto;
+}
+.ups {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.ups li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  color: var(--mut);
+}
+.ups li.now,
+.ups li.ok,
+.ups li.no {
+  color: var(--ink);
+}
+.ups i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--rule);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ups i svg {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.ups .ok i {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.ups .no i {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+.ups .now i {
+  border-color: var(--link);
+  border-top-color: transparent;
+  animation: ups 0.9s linear infinite;
+}
+@keyframes ups {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ups .now i {
+    animation: none;
+  }
+}
+.upt {
+  height: 130px;
+  overflow: auto;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.nt.few {
+  border-left-color: var(--rule);
+}
+.by1 .upd1 {
+  color: var(--link);
+  font-size: 13px;
+}
+/* a link inside text or a list: no button space around it, so it lines up */
+button.q.lnk {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+  text-align: left;
+}
+.ab {
+  align-items: baseline;
+}
+.upv .p,
+.upv button {
+  border-radius: 10px;
+}
+.upauto {
+  padding-inline: 14px;
+}
+/* the cards stay in place, with and without a scrollbar */
+main:has(> .setpage) {
+  scrollbar-gutter: stable both-edges;
+}
+.setpage .set > :last-child {
+  margin-bottom: 0 !important;
+}
+main > .by1 {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 860px;
+  margin: auto auto 0;
+}
+.by1 button:last-child {
+  margin-right: -9px;
+}
+.setpage .bgs {
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+.setpage input[type='range'] {
+  width: 100%;
+  margin-inline: 0;
+}
+.setpage input[type='file']::file-selector-button {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 7px 13px;
+  margin-right: 10px;
+  cursor: pointer;
+}

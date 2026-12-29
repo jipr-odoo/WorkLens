@@ -95,6 +95,7 @@ async function refresh() {
       look();
       draw();
       notices();
+      upShow();
     }
     if (U.draft && S.draft && !S.drafting) {
       U.draft = false;
@@ -148,6 +149,8 @@ function listen() {
       toast('Claude wrote the commit message');
       draw();
     }
+    if (d.type == 'updated' && !isRun())
+      toast(d.text ? `WorkLens ${d.text} is installed. Restart to use it.` : 'The update did not work. Click Update to see why', !d.text);
     if (d.type == 'replies') toast('Claude wrote the replies. See them in the PR comments tab');
     if (d.type == 'skill') {
       toast(`Claude wrote the skill ${d.text}. Check it on the Skills page`);

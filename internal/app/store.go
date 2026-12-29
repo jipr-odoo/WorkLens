@@ -152,6 +152,7 @@ type State struct {
 	Reviews  []*Review `json:"reviews"`
 	Settings Settings  `json:"settings"`
 	ExtToken string    `json:"extToken"`
+	Update   Update    `json:"update"`
 }
 
 type Store struct {

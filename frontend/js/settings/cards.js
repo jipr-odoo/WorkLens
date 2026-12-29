@@ -10,7 +10,7 @@ const ghView = {
     `<p><b class="ok">Connected</b> as ${E(S.gh.user)}</p>${S.gh.rights == 'write' ? `<div class="note" role="status"><b>Warning: this token has write access</b> (${E(S.gh.scopes.join(', '))}).<br>WorkLens does not use it: the app only reads from GitHub. But anyone who gets this token could change things in your name, so a read-only token is safer.</div>` : `<p class="mut">WorkLens only reads from GitHub.${S.gh.rights == 'unknown' ? ' GitHub does not tell apps whether this kind of token can also write. If you gave it write access, WorkLens does not use it, but a read-only token is safer.' : ''}</p>`}<div style="margin:8px 0 14px">${R.map(
       r => {
         const a = S.gh.access?.[r];
-        return `<div class="sk" style="grid-template-columns:110px minmax(0,1fr) auto"><b>${r}</b><code>${E(S.repos.find(x => x.name == r).slug)}</code><span class="${a == 'ok' ? 'ok' : a ? 'bad' : 'mut'}">${a == 'ok' ? 'Can read PRs' : E(a || 'Not tested')}</span></div>`;
+        return `<div class="sk" style="grid-template-columns:150px minmax(0,1fr) auto;align-items:center"><b>${r}</b><code>${E(S.repos.find(x => x.name == r).slug)}</code><span class="${a == 'ok' ? 'ok' : a ? 'bad' : 'mut'}">${a == 'ok' ? 'Can read PRs' : E(a || 'Not tested')}</span></div>`;
       },
     ).join(
       '',

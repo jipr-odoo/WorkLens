@@ -1,0 +1,25 @@
+# Makes a release when a tag like v1.1.0 is pushed. The text of the tag becomes "What's new".
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "v$(cat VERSION)" != "$TAG" ]; then
+            echo "::error::The tag is $TAG, but VERSION says $(cat VERSION)"
+            exit 1
+          fi
+          git fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG" # with its text
+          git for-each-ref --format='%(contents)' "refs/tags/$TAG" | sed '/^-----BEGIN/,$d' > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --latest --title "WorkLens ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"

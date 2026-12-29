@@ -91,7 +91,7 @@ func (a *App) doApp(action string, q req) (any, error) {
 	case "space":
 		return a.space()
 	case "open-source":
-		return nil, openChrome("https://github.com/jipr-odoo/WorkLens")
+		return nil, openChrome(sourcePage)
 	case "leftovers":
 		err := a.deleteLeftovers()
 		a.changed()
@@ -157,7 +157,7 @@ func (a *App) doApp(action string, q req) (any, error) {
 	case "extension":
 		return nil, spawn("", "xdg-open", filepath.Join(a.dir, "chrome-extension"))
 	default:
-		return nil, errors.New("unknown action")
+		return a.doUpdate(action, q)
 	}
 	return nil, nil
 }

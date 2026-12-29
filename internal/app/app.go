@@ -55,12 +55,19 @@ type App struct {
 	extSeen bool            // the Chrome extension has contacted us
 
 	stopDraft func() // while Claude writes a skill
+
+	exe    string // this program
+	up     *upgrade
+	upErr  string // why the last look for a new version failed
+	stopUp func() // while an update runs
+	again  bool   // start the new version after closing
 }
 
 // Files are built into the program.
 type Files struct {
 	Frontend, Extension fs.FS
 	Box                 []byte // the program that starts inside the sandbox
+	Version             string
 }
 
 func New(home, dir string, port int, files Files) (*App, error) {
@@ -80,6 +87,10 @@ func New(home, dir string, port int, files Files) (*App, error) {
 	a := &App{files: files, st: st, dir: dir, home: home, token: randHex(24), port: port, box: filepath.Join(dir, "worklens-box"),
 		terms: &Terms{m: map[string]*Term{}}, gh: github.User{State: "none"}, servers: map[string]*Server{}, updates: map[string]bool{},
 		results: map[string]map[string]string{}, jobs: map[string]string{}, locks: map[string]*sync.Mutex{}, subs: map[chan string]bool{}, fills: map[string]*Fill{}, scans: map[string]map[string]*RepoScan{}, watches: map[string]*watch{}, tracks: map[string]string{}, bots: map[string]*Bot{}, Show: func() {}}
+	a.exe, _ = os.Executable()
+	if p, err := filepath.EvalSymlinks(a.exe); err == nil {
+		a.exe = p
+	}
 	_ = os.Remove(a.box)
 	if err := os.WriteFile(a.box, files.Box, 0o755); err != nil {
 		return nil, err
@@ -171,6 +182,7 @@ func (a *App) job(review string, f func(step func(string)) error) error {
 func (a *App) Loop() {
 	go func() { a.ghRefresh(); go a.ghKeep(); _ = a.checkClosed(true); a.changed() }()
 	go func() { _ = a.checkSkills() }()
+	go a.keepUpdated()
 	go func() {
 		for _, r := range a.st.reviews() {
 			if r.Dev != nil {
@@ -233,6 +245,9 @@ func (a *App) Shutdown() {
 	l := slices.Collect(maps.Keys(a.servers))
 	if a.stopDraft != nil {
 		a.stopDraft()
+	}
+	if a.stopUp != nil {
+		a.stopUp()
 	}
 	a.mu.Unlock()
 	var wg sync.WaitGroup
