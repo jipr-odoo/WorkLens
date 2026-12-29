@@ -1,8 +1,13 @@
-# Makes a release when a tag like v1.1.0 is pushed. The text of the tag becomes "What's new".
+# Makes a release when a tag like v1.1.0 is pushed, or with Run workflow on the Actions page. The text of the tag becomes "What's new".
 name: Release
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag that is already pushed, such as v1.1.0
+        required: true
 permissions:
   contents: write
 jobs:
@@ -10,10 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           if [ "v$(cat VERSION)" != "$TAG" ]; then
