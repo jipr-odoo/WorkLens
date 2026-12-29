@@ -2,6 +2,8 @@
 
 A Linux desktop app to review Odoo pull requests and to develop Odoo tasks. Each review and each task gets its own git worktrees, and Claude works with your existing skills, inside a sandbox.
 
+**[Latest release](https://github.com/jipr-odoo/WorkLens/releases/latest)** · [What's new in each version](https://github.com/jipr-odoo/WorkLens/releases) · [Install](#install-on-ubuntu) · [Update](#updates)
+
 ### Review a PR
 
 ![Review a PR: paste a link, let Claude review it, fill the comments, run Odoo](docs/review.gif)
@@ -15,7 +17,7 @@ Both recordings use sample data, with stand-ins for GitHub, Claude and Odoo.
 | Part | What is in it |
 | --- | --- |
 | **[1. General](#1-general)** | [Points to remember](#points-to-remember) · [Install](#install-on-ubuntu) · [First setup](#first-setup) · [Chrome extension](#chrome-extension) · [Updates](#updates) · [Skills](#skills) · [Runbot](#runbot) · [Repositories](#repositories) · [Terminals](#terminals) · [Security](#security) · [Tech stack](#tech-stack) · [How it is made](#how-it-is-made) · [Build and test](#build-and-test) · [Problems](#problems) · [License](#license) |
-| **[2. Reviews](#2-reviews)** | [Use it](#review-a-pr) · [The flow](#flow-of-a-review) · [New code from the developer](#when-the-developer-pushes-again) · [Rebase](#rebase-a-review) · [Server and outputs](#server-and-outputs) · [Remove](#remove-a-review) |
+| **[2. Reviews](#2-reviews)** | [Use it](#review-a-pr) · [The flow](#flow-of-a-review) · [New code from the developer](#when-the-developer-pushes-again) · [Earlier findings](#findings-of-earlier-reviews) · [Rebase](#rebase-a-review) · [Server and outputs](#server-and-outputs) · [Remove](#remove-a-review) |
 | **[3. Development](#3-development)** | [Use it](#work-on-a-task) · [The flow](#flow-of-a-task) · [Branch names](#branch-names) · [Commits](#commits) · [Fetch and rebase](#fetch-and-rebase) · [Tests, self review and server](#tests-self-review-and-server) · [PR comments](#comments-from-reviewers) · [Delete](#delete-a-task) |
 
 # 1. General
@@ -86,8 +88,11 @@ WorkLens expects this layout. You can choose another folder in Settings.
 ```bash
 git clone https://github.com/jipr-odoo/WorkLens.git worklens
 cd worklens
+git checkout "$(git tag --sort=-v:refname | head -1)"   # the latest release
 ./build.sh
 ```
+
+Use `git clone`, not the zip file of a release: WorkLens needs the git folder to update itself.
 
 This builds the app and adds the `worklens` command and the Ubuntu apps menu entry. They point to this folder, so run `./build.sh` again if you move it. If the command is not found, log out and in again so that `~/.local/bin` is on your `PATH`.
 
@@ -165,9 +170,20 @@ Do not share the `chrome-extension` folder from your data folder or put it on Gi
 
 ## Updates
 
-WorkLens looks once a day for a new [release](https://github.com/jipr-odoo/WorkLens/releases). A new first number, like `2.0.0`, shows an **Update** button; smaller ones only a short message and a line in About. **Update now** gets it, runs `./build.sh` and asks before it restarts. If you changed files in the WorkLens folder, it shows the commands instead.
+WorkLens looks for a new [release](https://github.com/jipr-odoo/WorkLens/releases) when it starts and once a day.
 
-To make a release, change `VERSION`, commit, and push a tag with the same number. GitHub makes the release, and the text of the tag is what people see:
+| New version | What you see |
+| --- | --- |
+| Big, such as `2.0.0` | An **Update** button in the top bar, and a short message |
+| Small, such as `1.0.1` or `1.1.0` | Only a short message. Later you find it in Settings, under `<jipr/>` at the bottom right |
+
+**Update now** gets the release, builds it on your computer and asks before it restarts. Your reviews, tasks and settings stay. If you changed files in the WorkLens folder, it shows the commands instead.
+
+Installed before version 1.0.0? Run `git pull` and `./build.sh` in the WorkLens folder once.
+
+### Make a release
+
+Change `VERSION`, commit, and push a tag with the same number. The text of the tag is what people see:
 
 ```bash
 git tag -a v1.1.0 -m "- First new thing
@@ -175,11 +191,14 @@ git tag -a v1.1.0 -m "- First new thing
 git push origin main v1.1.0
 ```
 
+GitHub then makes the release. If it does not, press **Run workflow** under Actions > Release and enter the tag.
+
 ## Skills
 
 WorkLens uses the skills that are already on your computer. They are not part of this project. It looks in `~/.claude/skills`, `~/odoo/.claude/skills`, and the `skills` folder of `community` and other git checkouts in your Odoo folder.
 
 - **Code review:** your own skill whose name ends with `review` is selected first, otherwise `odoo-review`. You can choose others for each review.
+- **Skills that use other skills:** ticking one also ticks those it uses. You can untick any of them.
 - **Outputs tab:** you choose the skill. One whose name ends with `review-ui` is selected first, with the servers turned on.
 - **Development:** choose the skills for coding in the Task tab, and those for checking your own code in the Self review tab. Set the defaults for new reviews and tasks in Skills > **Edit**.
 
@@ -372,7 +391,7 @@ The last command prints an address that you can open in Chrome. It keeps its own
 | Status | Parts |
 | --- | --- |
 | Works | Interface with sample data, copy, paste and right-click in a terminal of the real window, refusing writes to GitHub, deleting a database, checkout and diff of a real PR, removing a review |
-| Works on a sample | A Claude review in the sandbox, filling a comment on a test page, the server terminal, comments of reviewers with replies on a test page, and the whole Development page and Runbot tab, with small sample repositories and stand-ins for Claude, Odoo and Runbot |
+| Works on a sample | An update to a new version, a Claude review in the sandbox, filling a comment on a test page, the server terminal, comments of reviewers with replies on a test page, and the whole Development page and Runbot tab, with small sample repositories and stand-ins for Claude, Odoo and Runbot |
 | Not tested yet | A complete Odoo server start, connecting with a real GitHub token, earlier comments of a real PR, fetch, rebase, a skill with the two servers, the extension on the real GitHub page, also for replies, and whether the sandbox blocks everything it should. For Development: a task with the real Claude, the tests of a real Odoo module, and pasting a picture in the real window |
 
 Automatic tests check that nothing except reading can reach GitHub, that WorkLens never pushes, that the sandbox reaches only the listed hosts, and the git actions of a task. Run them with `go test -tags headless ./...` after `./build.sh`.
@@ -458,7 +477,14 @@ flowchart TD
 
 If a worktree has uncommitted changes, the update stops instead of overwriting them.
 
+## Findings of earlier reviews
+
+When you run a review again, the older findings stay. Claude checks which ones are solved, and shows why. Findings that you dismissed or posted are kept too.
+
 ## Rebase a review
+
+**Conflicts** on a repository means that the PR does not merge cleanly with its target branch. Open its menu to see the files and lines, before you rebase anything.
+
 
 Each PR is rebased on its own base branch, only in its worktree, and is never pushed. On a conflict, WorkLens lists the files and lets you solve it in the terminal or cancel. Findings keep the line numbers of the original PR commit, so they still match GitHub.
 
