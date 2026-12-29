@@ -47,7 +47,7 @@ func (a *App) doDev(action string, q req) (any, error) {
 			if err != nil || rev.Dev.Approved {
 				return err
 			}
-			return a.tell(name, planPrompt(rev), true, resultFiles...)
+			return a.tell(name, planPrompt(rev, a.leftOut(rev)), true, resultFiles...)
 		})
 	}
 	if action == "dev-paste" {
@@ -100,9 +100,9 @@ func (a *App) doDev(action string, q req) (any, error) {
 			}
 			l := append([]string{}, q.Skills...)
 			if q.Key == "checks" {
-				r.Dev.Checks, s.Settings.Checks = l, l
+				r.Dev.Checks = l
 			} else {
-				r.Dev.Skills, s.Settings.Coding = l, l
+				r.Dev.Skills = l
 			}
 			return nil
 		})
@@ -131,7 +131,7 @@ func (a *App) doDev(action string, q req) (any, error) {
 		if d.Spec == "" && len(d.Files) == 0 {
 			return nil, errors.New("write in the Task tab what should be built or fixed first")
 		}
-		if err := a.tell(name, planPrompt(rev), false, "questions.json", "plan.json"); err != nil {
+		if err := a.tell(name, planPrompt(rev, a.leftOut(rev)), false, "questions.json", "plan.json"); err != nil {
 			return nil, err
 		}
 		return nil, edit(func(r *Review) error { r.Dev.Questions, r.Dev.Plan, r.Dev.Sent = nil, nil, false; r.fill(); return nil })
@@ -171,7 +171,7 @@ func (a *App) doDev(action string, q req) (any, error) {
 			return nil, err
 		}
 		// a new start in the same conversation, now with the right to change the code
-		if err := a.tell(name, codePrompt(rev), true); err != nil {
+		if err := a.tell(name, codePrompt(rev, a.leftOut(rev)), true); err != nil {
 			_ = edit(func(r *Review) error { r.Dev.Approved = false; return nil })
 			return nil, err
 		}

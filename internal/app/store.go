@@ -35,6 +35,8 @@ type PR struct {
 	Merged     bool      `json:"merged"`
 	ClosedOK   bool      `json:"closedOk"` // you chose to keep the review
 	Bot        BotOpt    `json:"bot"`
+	Clash      []Clash   `json:"clash"`   // conflicts the PR has with its target branch
+	ClashAt    string    `json:"clashAt"` // the two commits that was found with
 }
 
 type Finding struct {
@@ -47,7 +49,7 @@ type Finding struct {
 	Title     string `json:"title"`
 	Comment   string `json:"comment"`
 	Skill     string `json:"skill"`
-	Status    string `json:"status"` // open, posted, dismissed
+	Status    string `json:"status"` // open, posted, dismissed; solved and gone are in the history
 	Edited    bool   `json:"edited"`
 	Code      []Line `json:"code"`
 
@@ -56,6 +58,10 @@ type Finding struct {
 	Drop   bool    `json:"drop"` // Claude thinks it is not a real problem
 	Before *Before `json:"before,omitempty"`
 	Proof  *Proof  `json:"proof,omitempty"`
+
+	Run    int     `json:"run"`  // the review that found it, from 1
+	Kept   int     `json:"kept"` // the review after which you opened it again
+	Solved *Solved `json:"solved,omitempty"`
 }
 
 type Comment struct {
@@ -96,9 +102,13 @@ type Review struct {
 	Runbot      string            `json:"runbot"`
 	Findings    []*Finding        `json:"findings"`
 	Comments    []*Comment        `json:"comments"`
-	Loaded      bool              `json:"loaded"`   // comments were loaded at least once
-	Reviewed    map[string]string `json:"reviewed"` // repo -> PR head at the last finished review
-	Seen        map[string]string `json:"seen"`     // repo/path -> PR head when ticked as viewed
+	Loaded      bool              `json:"loaded"` // comments were loaded at least once
+	Runs        []Run             `json:"runs"`
+	NewRun      bool              `json:"newRun"`     // Claude was started, so its next findings are of a new review
+	ClosedSeen  bool              `json:"closedSeen"` // you opened it after its PRs were closed
+	ClosedTold  bool              `json:"closedTold"` // you closed the message about that
+	Reviewed    map[string]string `json:"reviewed"`   // repo -> PR head at the last finished review
+	Seen        map[string]string `json:"seen"`       // repo/path -> PR head when ticked as viewed
 	Port        int               `json:"port"`
 	DB          string            `json:"db"`
 	Modules     string            `json:"modules"`
@@ -132,8 +142,10 @@ type Settings struct {
 	RunbotAPI string   `json:"runbotApi"` // empty: off
 	RunbotMin int      `json:"runbotMin"` // 0: only when asked
 	RunbotBel bool     `json:"runbotBell"`
-	Checks    []string `json:"checks"` // last chosen skills for a self review
-	Coding    []string `json:"coding"` // and for coding
+	Checks    []string `json:"checks"`  // the default skills for a self review
+	Coding    []string `json:"coding"`  // for coding
+	Reviews   []string `json:"reviews"` // and for a review
+	Set3      bool     `json:"set3"`    // see addUsed
 }
 
 type State struct {
@@ -203,6 +215,15 @@ func (r *Review) fill() {
 	}
 	if r.Comments == nil {
 		r.Comments = []*Comment{}
+	}
+	if r.Runs == nil {
+		r.Runs = []Run{}
+	}
+	if r.Dev == nil && len(r.Runs) == 0 && (len(r.Findings) > 0 || len(r.Reviewed) > 0) { // from before the history
+		r.Runs = append(r.Runs, Run{r.Created})
+	}
+	for _, f := range r.Findings {
+		f.Run = max(1, f.Run)
 	}
 	if r.Dev != nil {
 		r.Dev.fill()

@@ -73,6 +73,22 @@ func setSettings(s *Settings, in map[string]any) error {
 				return err
 			}
 			s.Venv = dir
+		case "defaults": // the skills that are chosen by themselves
+			m, _ := v.(map[string]any)
+			for k, to := range map[string]*[]string{"reviews": &s.Reviews, "coding": &s.Coding, "checks": &s.Checks} {
+				if m[k] == nil {
+					continue
+				}
+				l := []string{}
+				for _, x := range anys(m[k]) {
+					n := fmt.Sprint(x)
+					if !nameRe.MatchString(n) {
+						return errors.New("unknown skill")
+					}
+					l = append(l, n)
+				}
+				*to = l
+			}
 		case "python":
 			if !filepath.IsAbs(str) || !exists(str) {
 				return errors.New("there is no Python at that place")

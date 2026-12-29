@@ -14,12 +14,29 @@ const tabs = {
     if (!w.findings.length)
       return `<div class="pane"><h2>${on ? 'Claude is working on this review' : Object.keys(w.reviewed).length ? 'The review found nothing to report' : 'No findings yet'}</h2><p class="mut" style="margin:6px 0 14px">${on ? 'Findings appear here when it finishes. You can follow it, and answer its questions, in the terminal.' : `Claude opens in the terminal and uses ${w.skills.length ? w.skills.map(s => '/' + E(s)).join(', ') : 'the skills you choose'}.`}</p>${on ? B('claude', 'Show Claude', '', 'p') : B('review', 'Run review', '', 'p')}</div>`;
     const f = F(w);
-    return `<div class="find"><div class="fl">${w.findings.map(x => B('f', `<b class="${SEV[x.severity]}">${E(x.severity)}</b> <span class="mut">${x.repo}${x.status != 'open' ? ', ' + x.status : ''}</span><br>${E(x.title)}${busyFinding(x) ? `<br><span class="tag">${busyFinding(x)}</span>` : ''}`, x.id, x.status != 'open' ? 'done' : '', cur(x == f))).join('')}<div class="row" style="margin-top:8px">${open(w) ? B('fillall', 'Fill comments on PR', '', 'p', 'title="Choose findings and fill their comments on the PR together. You submit them yourself."') : ''}${on ? B('claude', 'Claude is still open') : B('review', 'Run review again')}</div></div>
-<section><h2>${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
+    return `<div class="find"><div class="fl">${w.findings
+      .filter(x => !isPast(x))
+      .map(x =>
+        B(
+          'f',
+          `<b class="${SEV[x.severity]}">${E(x.severity)}</b> <span class="mut">${x.repo}${x.status != 'open' ? ', ' + x.status : ''}</span><br>${E(x.title)}${runTag(w, x) ? '<br>' + runTag(w, x) : ''}${busyFinding(x) ? `<br><span class="tag">${busyFinding(x)}</span>` : ''}`,
+          x.id,
+          x.status != 'open' ? 'done' : '',
+          cur(x == f),
+        ),
+      )
+      .join(
+        '',
+      )}<div class="row" style="margin-top:8px">${open(w) ? B('fillall', 'Fill comments on PR', '', 'p', 'title="Choose findings and fill their comments on the PR together. You submit them yourself."') : ''}${on ? B('claude', 'Claude is still open') : B('review', 'Run review again')}</div>${w.findings.some(x => !isPast(x)) ? '' : '<p class="mut">Nothing is open. Earlier findings are in the history.</p>'}${pastList(w)}</div>
+${
+  isPast(f)
+    ? pastView(w, f) + '</div>'
+    : `<section><h2>${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
 ${findBox(w, f)}
 ${f.code?.length && !U.eye ? code(f.code) : ''}
 ${commentBox(w, f)}
-<div class="row" style="margin-top:12px">${B('line', 'Open line on PR and fill comment', '', 'p')}${B('copy', 'Copy comment')}${B('st', f.status == 'posted' ? 'Reopen' : 'Mark as posted', 'posted')}${B('st', f.status == 'dismissed' ? 'Reopen' : 'Dismiss', 'dismissed', 'q')}</div></section></div>`;
+<div class="row" style="margin-top:12px">${B('line', 'Open line on PR and fill comment', '', 'p')}${B('copy', 'Copy comment')}${B('st', f.status == 'posted' ? 'Reopen' : 'Mark as posted', 'posted')}${B('st', f.status == 'dismissed' ? 'Reopen' : 'Dismiss', 'dismissed', 'q')}</div></section></div>`
+}`;
   },
   comments(w) {
     if (!w.comments.length)

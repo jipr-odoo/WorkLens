@@ -26,7 +26,10 @@ function draw() {
     a = document.activeElement,
     keep = a?.id && a.matches('input,textarea,select') && $('#app').contains(a) ? [a.id, a.value, a.selectionStart, a.selectionEnd] : null;
   const held = heldTerm();
-  const pos = ['main', '.fl', '.find>section', '.pane', 'aside', '#log'].map(s => [s, $('#app ' + s)?.scrollTop]),
+  const pos = ['main', '.fl', '.find>section', '.pane', 'aside', '#log', '[data-box=wsk] .skl', '[data-box=skills] .skl', '[data-box=checks] .skl'].map(s => [
+      s,
+      $('#app ' + s)?.scrollTop,
+    ]),
     opened = [...document.querySelectorAll('#app details[open]')].map(d => d.id).filter(Boolean);
   $('#app').className = full ? 'full' : '';
   $('#app').innerHTML =
@@ -74,6 +77,7 @@ Object.assign(A, {
     if (g) U.set = g;
     draw();
     if ($('main')) $('main').scrollTop = 0;
+    if (p == 'settings' && U.set == 'space') measure();
   },
   checknow() {
     act('check-now', {}, 'Checking GitHub');

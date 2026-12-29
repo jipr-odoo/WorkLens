@@ -1,27 +1,86 @@
 'use strict';
 // Skills: the page, and the lists to choose from.
 
-// your own review skill when you have one, otherwise the one from Odoo
-const reviewSkill = () => S.skills.find(k => k.own && !k.ui && /(^|-)review$/.test(k.name))?.name || 'odoo-review';
+// every skill that this one uses, also through another one
+const usesAll = (n, seen = new Set()) => {
+  for (const u of S.skills.find(k => k.name == n)?.uses || [])
+    if (u != n && !seen.has(u) && S.skills.some(k => k.name == u && !k.ui)) {
+      seen.add(u);
+      usesAll(u, seen);
+    }
+  return [...seen].filter(u => u != n);
+};
 
-const skillRow = (k, id, attr, on) =>
-  `<label class="sk"><input type="checkbox" id="${id}-${E(k.name)}" ${attr}="${id}" value="${E(k.name)}" ${on ? 'checked' : ''}><span><b>${E(k.name)}</b>${k.own ? ' <span class="mut">Your own skill</span>' : ''}<br><span class="mut">${E(shorten(k.desc))}</span></span></label>`;
+// ticking a skill also ticks what it uses; unticking only takes that one away
+const tickSkill = (sel, n, on) => (on ? [...new Set([...sel, n, ...usesAll(n)])] : sel.filter(x => x != n));
+
+const skillRow = (k, id, attr, sel) => {
+  const by = sel.filter(x => S.skills.find(y => y.name == x)?.uses?.includes(k.name)),
+    n = usesAll(k.name).length,
+    on = sel.includes(k.name),
+    hide = U.skq?.[id] && !(k.name + ' ' + k.desc).toLowerCase().includes(U.skq[id].toLowerCase());
+  return `<label class="sk" ${hide ? 'hidden' : ''}><input type="checkbox" id="${id}-${E(k.name)}" ${attr}="${id}" value="${E(k.name)}" ${on ? 'checked' : ''}><span><b>${E(k.name)}</b>${k.own ? ' <span class="mut">Your own skill</span>' : ''}${by.length ? ` <span class="tag ${on ? 'fin' : 'old'}">${on ? 'Used by' : 'Skipped, used by'} ${E(by[0])}</span>` : n ? ` <span class="tag old">With ${plural(n, 'more skill')}</span>` : ''}<br><span class="mut">${E(shorten(k.desc))}</span></span></label>`;
+};
+
+// a card of its own that scrolls, so a long list does not push the rest away
+const skillBox = (sel, id, attr, l) =>
+  `<div class="skb" data-box="${id}"><div class="skh"><b>${sel.filter(n => l.some(k => k.name == n)).length} chosen</b>${l.length > 6 ? `<input type="text" id="skq-${id}" data-skq="${id}" aria-label="Find a skill" placeholder="Find a skill" value="${E(U.skq?.[id] || '')}">` : ''}</div><div class="skl" tabindex="-1">${l.map(k => skillRow(k, id, attr, sel)).join('')}</div></div>`;
 
 const skillList = (sel, id) =>
-  S.skills
-    .filter(k => !k.ui)
-    .map(k => skillRow(k, id, 'data-c', sel.includes(k.name)))
-    .join('');
-
-const isCheck = k => !k.ui && /review|guideline|security|lint|check/.test(k.name);
+  skillBox(
+    sel,
+    id,
+    'data-c',
+    S.skills.filter(k => !k.ui),
+  );
 
 // the same for a task, with the most useful ones first
 const pickSkills = (sel, id, rank) =>
-  S.skills
-    .filter(k => !k.ui)
-    .sort((x, y) => rank(y) - rank(x))
-    .map(k => skillRow(k, id, 'data-dsk', sel.includes(k.name)))
-    .join('');
+  skillBox(
+    sel,
+    id,
+    'data-dsk',
+    S.skills.filter(k => !k.ui).sort((x, y) => rank(y) - rank(x)),
+  );
+
+document.addEventListener('input', e => {
+  const id = e.target.dataset.skq;
+  if (!id) return;
+  (U.skq ??= {})[id] = e.target.value;
+  const q = e.target.value.toLowerCase();
+  for (const r of e.target.closest('.skb').querySelectorAll('.sk')) r.hidden = !r.textContent.toLowerCase().includes(q);
+});
+
+// in the New review window the page is not drawn again, so only the card is
+document.addEventListener('change', e => {
+  if (e.target.dataset.c != 'nsk') return;
+  const b = e.target.closest('.skb'),
+    y = b.querySelector('.skl').scrollTop,
+    v = e.target.value,
+    was = [...b.querySelectorAll('input:checked')].map(x => x.value);
+  b.outerHTML = skillList(tickSkill(e.target.checked ? was : [...was, v], v, e.target.checked), 'nsk');
+  $('[data-box=nsk] .skl').scrollTop = y;
+  document.getElementById('nsk-' + v)?.focus({ preventScroll: true });
+});
+
+// where a skill is chosen by itself
+const DEF = { reviews: 'New reviews', coding: 'New tasks, for writing code', checks: 'New tasks, for the self review' };
+
+const defsOf = k => S.defaults[k];
+
+const defTags = n => {
+  const l = Object.keys(DEF).filter(k => defsOf(k).includes(n));
+  return l.length
+    ? ` <span class="tag fin">Default: ${l.map(k => ({ reviews: 'reviews', coding: 'coding', checks: 'self review' })[k]).join(', ')}</span>`
+    : '';
+};
+
+const defCard = n =>
+  `<fieldset class="defs"><legend>Choose by default in</legend>${Object.entries(DEF)
+    .map(([k, t]) => `<label class="pick"><input type="checkbox" data-def="${k}" ${defsOf(k).includes(n) ? 'checked' : ''}>${t}</label>`)
+    .join('')}${usesAll(n).length ? `<p class="mut">Its skills come with it: ${usesAll(n).map(E).join(', ')}.</p>` : ''}</fieldset>`;
+
+const isCheck = k => !k.ui && /review|guideline|security|lint|check/.test(k.name);
 
 const draftCard = () =>
   S.draft
@@ -38,7 +97,7 @@ const GONE = {
 };
 
 const skillsPage = () =>
-  `<main class="full"><div style="max-width:980px;margin:auto"><div class="row"><h1>Skills</h1><span class="sp"></span>${B('skcheck', 'Check for updates')}${S.skills.some(k => k.update) ? B('skup', 'Update all') : ''}${B('addsk', 'Add skill', '', 'p')}</div><p class="mut" style="margin:8px 0 12px">Skills found on this computer. Updates never change your own skills or your checked out branches.</p>${S.drafting ? `<div class="row">${working(S.job)}${B('skstop', 'Stop')}</div>` : working(S.job)}${draftCard()}${S.skills.map(k => `<div class="sk" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${E(k.name)}</b> <span class="${k.update ? 'warn' : 'mut'}">${k.own ? 'Your own skill' : k.update ? 'Update available' : k.copy ? 'Updated copy' : 'From ' + E(k.repo)}</span><br><span class="mut">${E(shorten(k.desc))}</span><br><code>${E(k.where)}</code></div><div class="row">${k.update ? B('skup', 'Update', k.name) : ''}${B('edit', 'Edit', k.name)}${B('skdel', '', k.name, '', k.delete ? `title="Delete this skill" aria-label="Delete ${E(k.name)}"` : `disabled title="This skill belongs to your ${E(k.repo)} checkout, so WorkLens does not delete it" aria-label="${E(k.name)} cannot be deleted here"`)}</div></div>`).join('')}</div></main>`;
+  `<main class="full"><div style="max-width:980px;margin:auto"><div class="row"><h1>Skills</h1><span class="sp"></span>${B('skcheck', 'Check for updates')}${S.skills.some(k => k.update) ? B('skup', 'Update all') : ''}${B('addsk', 'Add skill', '', 'p')}</div><p class="mut" style="margin:8px 0 12px">Skills found on this computer. Updates never change your own skills or your checked out branches.</p>${S.drafting ? `<div class="row">${working(S.job)}${B('skstop', 'Stop')}</div>` : working(S.job)}${draftCard()}${S.skills.map(k => `<div class="sk" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${E(k.name)}</b>${defTags(k.name)} <span class="${k.update ? 'warn' : 'mut'}">${k.own ? 'Your own skill' : k.update ? 'Update available' : k.copy ? 'Updated copy' : 'From ' + E(k.repo)}</span><br><span class="mut">${E(shorten(k.desc))}</span><br><code>${E(k.where)}</code></div><div class="row">${k.update ? B('skup', 'Update', k.name) : ''}${B('edit', 'Edit', k.name)}${B('skdel', '', k.name, '', k.delete ? `title="Delete this skill" aria-label="Delete ${E(k.name)}"` : `disabled title="This skill belongs to your ${E(k.repo)} checkout, so WorkLens does not delete it" aria-label="${E(k.name)} cannot be deleted here"`)}</div></div>`).join('')}</div></main>`;
 
 Object.assign(A, {
   skcheck() {
@@ -51,7 +110,7 @@ Object.assign(A, {
     try {
       const { text, skill: k } = await get('/api/skill?name=' + encodeURIComponent(v));
       dlg(
-        `<h2>Edit ${E(v)}</h2><p><code>${E(k.where)}/SKILL.md</code></p>${k.repo && !k.copy ? `<p class="warn">This file belongs to your ${E(k.repo)} checkout, so saving changes that checkout.</p>` : k.copy ? '<p class="warn">The next update replaces this copy.</p>' : ''}<textarea id="ske" rows="18" style="margin:12px 0" aria-label="Skill text">${E(text)}</textarea>${ERR}${buttons('skok', 'Save', v)}`,
+        `<h2>Edit ${E(v)}</h2><p><code>${E(k.where)}/SKILL.md</code></p>${k.repo && !k.copy ? `<p class="warn">This file belongs to your ${E(k.repo)} checkout, so saving changes that checkout.</p>` : k.copy ? '<p class="warn">The next update replaces this copy.</p>' : ''}${defCard(v)}<textarea id="ske" rows="14" style="margin:12px 0" aria-label="Skill text">${E(text)}</textarea>${ERR}${buttons('skok', 'Save', v)}`,
         true,
       );
     } catch (e) {
@@ -60,8 +119,19 @@ Object.assign(A, {
   },
   async skok(v) {
     try {
+      const d = Object.fromEntries(
+        Object.keys(DEF).map(k => [
+          k,
+          defsOf(k)
+            .filter(n => n != v)
+            .concat($(`[data-def=${k}]`).checked ? [v] : []),
+        ]),
+      );
       await post('skill-save', { name: v, text: $('#ske').value });
+      await post('settings', { settings: { defaults: d } });
+      await refresh();
       A.close();
+      draw();
       toast('Saved. The version before is kept as a backup.');
     } catch (e) {
       formErr(e);

@@ -114,6 +114,10 @@ func (a *App) do(action string, q req) (any, error) {
 		})
 		a.changed()
 		return nil, err
+	case "closed-seen":
+		return nil, edit(func(r *Review) error { r.ClosedSeen, r.ClosedTold = true, true; return nil })
+	case "closed-told":
+		return nil, edit(func(r *Review) error { r.ClosedTold = true; return nil })
 	case "open-pr":
 		r, err := rev()
 		if err != nil {
@@ -213,12 +217,12 @@ func (a *App) do(action string, q req) (any, error) {
 			}
 		}
 	case "finding-status":
-		return nil, finding(func(f *Finding) error {
-			if q.Text != "open" && q.Text != "posted" && q.Text != "dismissed" {
-				return errors.New("unknown status")
+		return nil, edit(func(r *Review) error {
+			f, err := r.finding(q.ID)
+			if err != nil {
+				return err
 			}
-			f.Status = q.Text
-			return nil
+			return r.setStatus(f, q.Text)
 		})
 	case "finding-text":
 		return nil, a.st.editReview(q.Review, func(r *Review) error {

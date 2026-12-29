@@ -162,7 +162,7 @@ func skillWords(l []string) string {
 
 const planFormat = `Write ./` + outName + `/plan.json with the Write tool: a JSON array of short strings, one for each step, in simple words, that says what changes and in which repository when it is not community.`
 
-func planPrompt(rev *Review) string {
+func planPrompt(rev *Review, left string) string {
 	d := rev.Dev
 	s := "This is a new task. Do not change any code yet.\n\nTask: " + d.Title + "\n\n" + d.Spec + "\n"
 	if len(d.Files) > 0 {
@@ -175,7 +175,7 @@ func planPrompt(rev *Review) string {
 	if rev.Extra != "" {
 		s += "\nExtra instructions: " + rev.Extra + "\n"
 	}
-	return s + "\n" + strings.TrimSpace(skillWords(d.Skills)) + ` Read the code that this task touches. Then decide what you must know from the developer: only choices that change the result and that the code or the task does not answer.
+	return s + "\n" + strings.TrimSpace(skillWords(d.Skills)+left) + ` Read the code that this task touches. Then decide what you must know from the developer: only choices that change the result and that the code or the task does not answer.
 Write ./` + outName + `/questions.json with the Write tool: a JSON array of {"question": "short and simple", "why": "one sentence on why it matters", "options": ["your recommendation first", "another choice"]}, with 2 to 4 options each and at most 6 questions. Write [] when nothing is unclear.
 If you have questions, stop after writing that file and wait for the answers. If you have none, also make the plan now. ` + planFormat
 }
@@ -188,12 +188,12 @@ func answersPrompt(rev *Review) string {
 	return s + "\nNow make the plan. Do not change code yet. " + planFormat + " Then stop and wait for approval."
 }
 
-func codePrompt(rev *Review) string {
+func codePrompt(rev *Review, left string) string {
 	s := "The plan is approved, and the code is writable now. Implement it:\n"
 	for i, p := range rev.Dev.Plan {
 		s += fmt.Sprintf("%d. %s\n", i+1, p)
 	}
-	return s + "\n" + strings.TrimSpace(skillWords(rev.Dev.Skills)) + " Add or change tests where that makes sense. At the end say in a few short sentences what you did and what the developer should check."
+	return s + "\n" + strings.TrimSpace(skillWords(rev.Dev.Skills)+left) + " Add or change tests where that makes sense. At the end say in a few short sentences what you did and what the developer should check."
 }
 
 func (a *App) hasTalk(rev *Review) bool {
@@ -352,6 +352,9 @@ func (a *App) takeOwnFindings(rev *Review, b []byte) error {
 	if err != nil {
 		return err
 	}
+	for _, f := range l {
+		f.ID = randHex(6)
+	}
 	err = a.st.editReview(rev.Name, func(r *Review) error {
 		for _, f := range l { // what you skipped before stays skipped
 			for _, o := range r.Findings {
@@ -377,11 +380,12 @@ func (a *App) selfReview(name string) error {
 		return err
 	}
 	use := a.known(rev.Dev.Checks, nil)
+	start, skip := splitUsed(a.skills(), use)
 	if len(use) == 0 {
 		return errors.New("tick at least one skill to run the review")
 	}
 	msg := "Review the changes of this task, committed and not committed, before a colleague sees them. Do not change code now. Look at them in every repository with the git diff commands from your instructions, and read new files that git does not list there yet: git -C <repository> status shows them." +
-		skillWords(use) + " There is no PR yet: where a skill wants one, use this change instead.\nWrite ./" + outName + `/findings.json with the Write tool: a JSON array, [] when there is nothing to report, of {"repo": "` + strings.Join(a.trees(name), "|") + `", "path": "path inside the repository", "line": 142, "severity": "Blocking|Should fix|Minor", "title": "one short sentence", "comment": "what is wrong and how to fix it, in simple words", "skill": "skill that found it"}`
+		skillWords(start) + skipWords(skip) + " There is no PR yet: where a skill wants one, use this change instead.\nWrite ./" + outName + `/findings.json with the Write tool: a JSON array, [] when there is nothing to report, of {"repo": "` + strings.Join(a.trees(name), "|") + `", "path": "path inside the repository", "line": 142, "severity": "Blocking|Should fix|Minor", "title": "one short sentence", "comment": "what is wrong and how to fix it, in simple words", "skill": "skill that found it"}`
 	if err := a.tell(name, msg, false, "findings.json"); err != nil {
 		return err
 	}

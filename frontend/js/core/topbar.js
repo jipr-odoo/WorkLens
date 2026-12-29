@@ -11,7 +11,7 @@ let moved = 0;
 const NAV = { work: ['Reviews', P.look], dev: ['Development', CODE], skills: ['Skills', P.spark] };
 
 const navs = () =>
-  `<span class="navs">${S.settings.nav.map(n => Bi('page', NAV[n][0], n, '', NAV[n][1], `title="Drag to change the order" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" ${cur(U.page == n)}`)).join('')}</span>`;
+  `<span class="navs">${S.settings.nav.map(n => Bi('page', NAV[n][0] + (n == 'work' && S.reviews.some(newDone) ? `<span class="cntb" title="Reviews with a closed PR">${S.reviews.filter(newDone).length}</span>` : ''), n, '', NAV[n][1], `title="Drag to change the order" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" ${cur(U.page == n)}`)).join('')}</span>`;
 
 addEventListener('pointerdown', e => {
   const b = e.target.closest?.('.navs button');

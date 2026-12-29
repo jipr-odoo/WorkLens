@@ -169,7 +169,7 @@ WorkLens uses the skills that are already on your computer. They are not part of
 
 - **Code review:** your own skill whose name ends with `review` is selected first, otherwise `odoo-review`. You can choose others for each review.
 - **Outputs tab:** you choose the skill. One whose name ends with `review-ui` is selected first, with the servers turned on.
-- **Development:** choose the skills for coding in the Task tab, and those for checking your own code in the Self review tab. Your choice is remembered for new tasks.
+- **Development:** choose the skills for coding in the Task tab, and those for checking your own code in the Self review tab. Set the defaults for new reviews and tasks in Skills > **Edit**.
 
 On the Skills page you can add a skill, also one that Claude writes from your description, edit it, or delete your own.
 
@@ -340,7 +340,7 @@ Files in `internal/app`, by the start of their name:
 | `dev_git.go`, `dev_claude.go`, `dev_tests.go`, `dev_pr.go` | Tasks: commits and branches, plan and coding, Odoo tests, comments of reviewers |
 | `claude.go`, `claude_sandbox.go`, `claude_results.go` | Start Claude, its sandbox, and reading what it wrote |
 | `term.go`, `venv.go`, `odoo.go`, `odoo_term.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal |
-| `skills.go`, `skill_new.go` | Finding, updating and editing skills; new ones written by Claude, and deleting |
+| `skills.go`, `skill_new.go`, `skill_uses.go` | Finding, updating and editing skills; new ones written by Claude, and deleting |
 | `github.go`, `runbot.go` | PR details, sign-in and comments, and build results |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 

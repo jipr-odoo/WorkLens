@@ -94,6 +94,7 @@ async function refresh() {
       R = s.repos.map(x => x.name);
       look();
       draw();
+      notices();
     }
     if (U.draft && S.draft && !S.drafting) {
       U.draft = false;

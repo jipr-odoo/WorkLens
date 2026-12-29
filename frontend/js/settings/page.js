@@ -19,13 +19,13 @@ const setHits = () => {
 const setMenu = () => {
   const n = {
     connect: { none: 'GitHub not connected', wait: S.gh.error && 'GitHub not reached' }[S.gh.state] || '',
-    space: S.leftovers ? 'Leftovers to delete' : '',
+    space: bigOnes().length ? `${bigOnes().length} above 5 GB` : S.leftovers ? 'Leftovers to delete' : '',
   };
   return SETS()
     .map(g =>
       B(
         'set',
-        `${icon(g[2])}<span><b>${g[1]}</b><span class="mut">${g[3]}</span>${n[g[0]] ? `<br><span class="tag">${n[g[0]]}</span>` : ''}</span>`,
+        `${icon(g[2])}<span><b>${g[1]}</b><span class="mut">${g[3]}</span>${n[g[0]] ? `<br><span class="tag ${g[0] == 'space' && bigOnes().length ? 'cft' : ''}">${n[g[0]]}</span>` : ''}</span>`,
         g[0],
         '',
         cur(!U.sq.trim() && g[0] == U.set),
@@ -43,17 +43,8 @@ function setBody() {
   return `<h1>${g[1]}</h1><p class="mut" style="margin:4px 0 0">${g[3]}</p>${g[4].map(setCard).join('')}`;
 }
 
-const WISE = {
-  general: 'Your tools, your way.',
-  connect: 'Reads everything, changes nothing.',
-  reviews: 'Fewer tabs, better reviews.',
-  dev: 'Think first, code second, push yourself.',
-  looks: 'Good code deserves a good view.',
-  space: 'Clean disk, clear mind.',
-};
-
 const settingsPage = () =>
-  `<aside><input type="text" id="sq" aria-label="Find a setting" placeholder="Find a setting" value="${E(U.sq)}"><div class="list sets" role="navigation" aria-label="Settings">${setMenu()}</div></aside><main><div class="setpage">${setBody()}</div><div class="by"><p><i>${WISE[U.set]}</i><br>Made by <b>Jitendra Prajapat - jipr</b></p>${icon(DEV)}</div></main>`;
+  `<aside><input type="text" id="sq" aria-label="Find a setting" placeholder="Find a setting" value="${E(U.sq)}"><div class="list sets" role="navigation" aria-label="Settings">${setMenu()}</div></aside><main><div class="setpage">${setBody()}</div>${byMark()}</main>`;
 
 Object.assign(A, {
   set(v) {
@@ -61,5 +52,6 @@ Object.assign(A, {
     U.sq = $('#sq').value = '';
     draw();
     $('main').scrollTop = 0;
+    if (v == 'space') measure();
   },
 });

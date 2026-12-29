@@ -29,6 +29,8 @@ type Skill struct {
 	Linked bool   `json:"linked"` // Claude finds it by itself outside WorkLens too
 	Delete string `json:"delete"` // see howToDelete
 
+	Uses []string `json:"uses"` // other skills that it works with
+
 	entry string // where Claude finds it: a folder or a link
 }
 
@@ -87,7 +89,7 @@ func (a *App) skills() []Skill {
 				continue
 			}
 			seen[s.Name] = true
-			s.Desc = frontmatter(s.Path, "description")
+			s.Desc, s.Uses = frontmatter(s.Path, "description"), skillUses(s.Path, s.Name)
 			s.Where, s.Delete = a.short(s.Path), a.howToDelete(s)
 			a.mu.Lock()
 			s.Update = a.updates[s.Name]
@@ -151,6 +153,9 @@ func (a *App) saveSkill(name, text string) error {
 	old, err := os.ReadFile(f)
 	if err != nil {
 		return err
+	}
+	if string(old) == text {
+		return nil
 	}
 	bak := filepath.Join(a.dir, "skill-backups")
 	if err := os.MkdirAll(bak, 0o700); err != nil {

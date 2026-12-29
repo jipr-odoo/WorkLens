@@ -88,6 +88,10 @@ func (a *App) doApp(action string, q req) (any, error) {
 		return clipboardText()
 	case "copy":
 		return nil, copyText(q.Text)
+	case "space":
+		return a.space()
+	case "open-source":
+		return nil, openChrome("https://github.com/jipr-odoo/WorkLens")
 	case "leftovers":
 		err := a.deleteLeftovers()
 		a.changed()

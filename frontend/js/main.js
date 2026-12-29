@@ -73,7 +73,7 @@ document.addEventListener('change', async e => {
     const t = Task(),
       k = x.dataset.dsk,
       l = t.dev[k];
-    t.dev[k] = x.checked ? [...l, x.value] : l.filter(n => n != x.value);
+    t.dev[k] = tickSkill(l, x.value, x.checked);
     draw();
     await onT('dev-skills', { key: k, skills: t.dev[k] });
   } else if (x.dataset.to) {
@@ -144,7 +144,7 @@ document.addEventListener('change', async e => {
     });
     A.pcount();
   } else if (t.dataset.c == 'wsk') {
-    w.skills = t.checked ? [...w.skills, t.value] : w.skills.filter(x => x != t.value);
+    w.skills = tickSkill(w.skills, t.value, t.checked);
     draw();
     await onW('set-skills', { skills: w.skills });
   } else if (t.dataset.c == 'seen') {

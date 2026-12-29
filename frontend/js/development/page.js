@@ -39,7 +39,7 @@ ${conf.length || t.job ? '' : `<div class="new" role="status"><p><b>${E(n[0])}</
     .map(r => {
       const s = t.scan?.[r],
         on = s?.touched;
-      return `<details class="pill ${on ? (s.behind || s.rebasing ? 'behind' : '') : 'none'}" name="rm" id="dd-${r}"><summary>${on ? '<i></i>' : ''}<b>${r}</b><span>${!s ? 'Looking' : s.rebasing ? 'Rebase not finished' : s.err ? 'Cannot be read' : on ? plural(on, 'file') + ' changed' : 'No changes'}</span>${icon(CHEV)}</summary><div class="menu"><code>${s?.err ? E(s.err) : s?.branch ? 'Branch ' + E(s.branch) : `On ${E(t.bases[r])}. No branch here yet. WorkLens asks you before it makes one.`}</code>${s?.branch ? B('runbot', 'Open Runbot', r) + B('rblink', 'Set Runbot link', r) : ''}${B('term', 'Terminal', r)}</div></details>`;
+      return `<details class="pill ${on ? (s.behind || s.rebasing ? 'behind' : '') : 'none'} ${clashes(t).includes(r) ? 'clash' : ''}" name="rm" id="dd-${r}"><summary>${on ? '<i></i>' : ''}<b>${r}</b><span>${!s ? 'Looking' : s.rebasing ? 'Rebase not finished' : s.err ? 'Cannot be read' : on ? plural(on, 'file') + ' changed' : 'No changes'}</span>${clashChip(t, r)}${icon(CHEV)}</summary><div class="menu"><code>${s?.err ? E(s.err) : s?.branch ? 'Branch ' + E(s.branch) : `On ${E(t.bases[r])}. No branch here yet. WorkLens asks you before it makes one.`}</code>${clashMenu(t, r)}${s?.branch ? B('runbot', 'Open Runbot', r) + B('rblink', 'Set Runbot link', r) : ''}${B('term', 'Terminal', r)}</div></details>`;
     })
     .join('')}</div>
 <div class="bar"><nav aria-label="Task">${TABS2(t)

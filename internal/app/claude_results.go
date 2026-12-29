@@ -117,6 +117,7 @@ func (a *App) collect(name string) {
 }
 
 type rawFinding struct {
+	ID        string `json:"id"`
 	Repo      string `json:"repo"`
 	Path      string `json:"path"`
 	Line      int    `json:"line"`
@@ -150,7 +151,7 @@ func readFindings(b []byte, repos []string) ([]*Finding, error) {
 		if r.StartLine >= r.Line || r.StartLine < 1 {
 			r.StartLine = 0
 		}
-		l = append(l, &Finding{ID: randHex(6), Repo: r.Repo, Path: strings.TrimPrefix(r.Path, "./"), Line: r.Line, StartLine: r.StartLine, Severity: r.Severity,
+		l = append(l, &Finding{ID: r.ID, Repo: r.Repo, Path: strings.TrimPrefix(r.Path, "./"), Line: r.Line, StartLine: r.StartLine, Severity: r.Severity,
 			Title: r.Title, Comment: r.Comment, Skill: strings.TrimPrefix(r.Skill, "/"), Status: "open"})
 	}
 	return l, nil
@@ -175,34 +176,22 @@ func (a *App) takeFindings(name string, b []byte) error {
 	if err != nil {
 		return err
 	}
+	var more struct{ Earlier []verdict }
+	_ = json.Unmarshal(b, &more) // only there when Claude looked at earlier findings
+	said := more.Earlier
 	for _, f := range fresh {
 		f.Code = a.around(f.Repo, rev.PRs[f.Repo].Head, f.Path, f.Line)
 	}
+	now := map[string][]Line{} // read before the state is locked
+	for _, v := range said {
+		if f, err := rev.finding(v.ID); err == nil && rev.PRs[f.Repo] != nil {
+			now[v.ID] = a.around(f.Repo, rev.PRs[f.Repo].Head, f.Path, v.Line)
+		}
+	}
+	done := 0
 	err = a.st.editReview(name, func(rv *Review) error {
-		key := func(f *Finding) string {
-			return f.Repo + f.Path + strings.ToLower(spaces.ReplaceAllString(f.Title, " "))
-		}
-		old := map[string]*Finding{}
-		for _, f := range rv.Findings {
-			old[key(f)] = f
-		}
-		used := map[string]bool{}
-		for _, f := range fresh { // keep what you decided or wrote about a finding
-			if o := old[key(f)]; o != nil {
-				used[o.ID] = true
-				f.ID, f.Status = o.ID, o.Status
-				f.Busy, f.Talk, f.Drop, f.Before, f.Proof = o.Busy, o.Talk, o.Drop, o.Before, o.Proof
-				if o.Edited {
-					f.Comment, f.Edited = o.Comment, true
-				}
-			}
-		}
-		for _, o := range rv.Findings {
-			if !used[o.ID] && (o.Status != "open" || o.Edited) {
-				fresh = append(fresh, o)
-			}
-		}
-		rv.Findings = fresh
+		done = settle(rv, fresh, said, now)
+		fresh = rv.Findings
 		for repo, p := range rv.PRs {
 			rv.Reviewed[repo] = p.Head
 		}
@@ -213,6 +202,9 @@ func (a *App) takeFindings(name string, b []byte) error {
 		msg := fmt.Sprintf("%d open findings", n)
 		if n == 1 {
 			msg = "1 open finding"
+		}
+		if done > 0 {
+			msg += fmt.Sprintf(", %d solved", done)
 		}
 		a.toast("Review finished: " + msg)
 		a.notify("Review finished: "+name, msg)

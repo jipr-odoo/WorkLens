@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 )
 
@@ -159,6 +161,44 @@ func (a *App) sizes(name string) (map[string]any, error) {
 		}
 	}
 	return map[string]any{"dbs": dbs, "db": db, "code": diskUse(a.reviewDir(name)), "out": diskUse(a.outputs(name)), "talk": diskUse(a.talks(name))}, nil
+}
+
+// space tells how much every review and task takes, with the code of each
+// repository on its own, and how much is free on the disk.
+func (a *App) space() (map[string]any, error) {
+	names := []string{}
+	for _, r := range a.st.reviews() {
+		names = append(names, r.Name)
+	}
+	all := map[string]any{}
+	var mu sync.Mutex
+	err := each(names, func(name string) error {
+		z, err := a.sizes(name)
+		if err != nil {
+			return nil // it was removed meanwhile
+		}
+		repos, rest := map[string]int64{}, z["code"].(int64)
+		for _, r := range repoNames() {
+			if n := diskUse(a.wt(name, r)); n > 0 {
+				repos[r] = n
+				rest -= n
+			}
+		}
+		if rest < 10<<20 { // only the folders themselves
+			rest = 0
+		}
+		z["repos"], z["rest"] = repos, rest // rest: the base side of a UI review
+		mu.Lock()
+		all[name] = z
+		mu.Unlock()
+		return nil
+	})
+	var fs syscall.Statfs_t
+	free := int64(0)
+	if syscall.Statfs(a.st.settings().Root, &fs) == nil {
+		free = int64(fs.Bavail) * fs.Bsize
+	}
+	return map[string]any{"space": all, "free": free}, err
 }
 
 // leftovers are folders of reviews that were removed before WorkLens deleted

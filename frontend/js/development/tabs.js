@@ -16,7 +16,7 @@ const dropBox = h =>
 
 const devTabs = {
   task: t => `<div class="pane"><label class="f" for="dspec">What should be built or fixed<textarea id="dspec" rows="6">${E(t.dev.spec)}</textarea></label><p style="font-weight:500;font-size:14px;margin:14px 0 4px">Screenshots and files</p>${dropBox(atts(t.dev.files, a => (a.kind == 'image' ? fileUrl(t, a.name) : '')))}<label class="f" for="dextra" style="margin-top:14px">Extra instructions for Claude (optional)<textarea id="dextra" rows="3" placeholder="For example: keep the change small, do not touch pos_restaurant">${E(t.extra)}</textarea></label>${t.dev.approved ? '<p class="mut" style="margin-top:10px">Claude already has the task. If you change something here, tell Claude about it in the terminal.</p>' : `<div class="row" style="margin-top:12px">${Bi('dplan', t.dev.plan.length || t.dev.questions.length ? 'Read the task again and make a new plan' : 'Make the plan', '', '', P.spark, working2(t) ? 'disabled' : '')}</div>`}
-<h2 style="margin:22px 0 4px">Skills Claude uses</h2><p class="mut">Found on this computer. Tick the ones for this task. WorkLens remembers your choice for new tasks.</p>${pickSkills(t.dev.skills, 'skills', k => (!isCheck(k) || /guideline/.test(k.name) ? 1 : 0))}</div>`,
+<h2 style="margin:22px 0 4px">Skills Claude uses</h2><p class="mut">Found on this computer. Tick the ones for this task. Set the defaults for new tasks in Skills, with Edit.</p>${pickSkills(t.dev.skills, 'skills', k => (!isCheck(k) || /guideline/.test(k.name) ? 1 : 0))}</div>`,
   plan: (t, m) => {
     const d = t.dev,
       w = working2(t),
@@ -129,7 +129,7 @@ ${t.findings
       `<div class="qq"><h3><span class="${SEV[f.severity]}">${E(f.severity)}</span> ${E(f.title)}</h3><p class="mut"><code>${E(f.repo + '/' + f.path)}:${f.line}</code></p><p class="md" style="margin:6px 0 4px">${E(f.comment)}</p><p class="mut">Found by ${E(f.skill || 'Claude')}</p><div class="row">${Bi('dfix', 'Ask Claude to fix', f.id, 'p', P.spark, working2(t) ? 'disabled' : '')}${Bi('dskip', 'Skip', f.id, '', P.x)}${Bi('dedat', 'Open file', f.id, '', P.out)}</div></div>`,
   )
   .join('')}
-<h2 style="margin:24px 0 2px">Skills for the review</h2><p class="mut">${d.checks.length ? 'Found on this computer. Tick one or more. WorkLens remembers your choice for new tasks.' : '<span class="bad">Tick at least one skill to run the review.</span>'}</p>${pickSkills(d.checks, 'checks', k => (/(^|-)review$/.test(k.name) ? 4 : isCheck(k) ? 2 : 0) + (k.own ? 1 : 0))}</div>`;
+<h2 style="margin:24px 0 2px">Skills for the review</h2><p class="mut">${d.checks.length ? 'Found on this computer. Tick one or more. Set the defaults for new tasks in Skills, with Edit.' : '<span class="bad">Tick at least one skill to run the review.</span>'}</p>${pickSkills(d.checks, 'checks', k => (/(^|-)review$/.test(k.name) ? 4 : isCheck(k) ? 2 : 0) + (k.own ? 1 : 0))}</div>`;
   },
   server: t => serverTab(t),
   commits(t) {

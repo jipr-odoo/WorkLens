@@ -180,6 +180,9 @@ func (a *App) create(in NewReview, step func(string)) (name string, err error) {
 	}
 	rev.Port = a.freePort()
 	err = a.st.edit(func(s *State) error { s.Reviews = append([]*Review{rev}, s.Reviews...); return nil })
+	if err == nil {
+		a.checkClash(rev.Name)
+	}
 	return rev.Name, err
 }
 
@@ -240,6 +243,7 @@ func (a *App) addPR(name, repo string, num int, step func(string)) error {
 	p.Local = p.Head
 	a.countBehind(rev, repo)
 	mods := a.changedModules(rev)
+	defer a.checkClash(name)
 	return a.st.editReview(name, func(r *Review) error {
 		r.PRs[repo] = p
 		have := strings.FieldsFunc(r.Modules, func(c rune) bool { return c == ',' || c == ' ' })
@@ -304,10 +308,10 @@ func (a *App) update(name, only string) (int, error) {
 		if rebasing(wt) {
 			return fmt.Errorf("%s has an unfinished rebase; finish or cancel it first", repo)
 		}
-		old := p.Head
+		old, just := p.Head, false
 		if info, err := a.prInfo(repo, p.Num); err == nil && branchRe.MatchString(info.Base) {
 			p.Base, p.Title, p.Branch = info.Base, info.Title, info.Branch
-			p.setState(info)
+			just = p.setState(info)
 		}
 		if err := a.fetchRefs(rev, repo); err != nil {
 			return err
@@ -336,9 +340,19 @@ func (a *App) update(name, only string) (int, error) {
 		p.Incoming, p.NewKind, p.NewCount, p.NewLog = "", "", 0, nil
 		a.countBehind(rev, repo)
 		cp := *p
-		return a.st.editReview(name, func(r *Review) error { r.PRs[repo] = &cp; return nil })
+		err := a.st.editReview(name, func(r *Review) error {
+			r.PRs[repo] = &cp
+			if just {
+				r.ClosedSeen, r.ClosedTold = false, false
+			}
+			return nil
+		})
+		if just && err == nil {
+			a.tellClosed(name, repo, p.Num)
+		}
+		return err
 	})
-	a.changed()
+	a.checkClash(name)
 	return total, err
 }
 
@@ -419,7 +433,7 @@ func (a *App) rebase(name, only string) error {
 		}
 		return nil
 	})
-	a.changed()
+	a.checkClash(name)
 	return err
 }
 
@@ -516,13 +530,16 @@ func (a *App) remove(name string, force, dropDB bool) error {
 // poll asks GitHub for the current commit of every PR. It downloads new commits
 // in the background to describe them, and never changes a worktree.
 func (a *App) poll() (found int, err error) {
-	byRepo := map[string]map[int]bool{}
+	byRepo, bases := map[string]map[int]bool{}, map[string]map[string]bool{}
 	for _, r := range a.st.reviews() {
 		for repo, p := range r.PRs {
 			if byRepo[repo] == nil {
-				byRepo[repo] = map[int]bool{}
+				byRepo[repo], bases[repo] = map[int]bool{}, map[string]bool{}
 			}
 			byRepo[repo][p.Num] = true
+			if !p.Closed {
+				bases[repo][p.Base] = true
+			}
 		}
 	}
 	heads := map[string]string{}
@@ -536,6 +553,9 @@ func (a *App) poll() (found int, err error) {
 		for n := range byRepo[repo] {
 			refs = append(refs, fmt.Sprintf("refs/pull/%d/head", n))
 		}
+		for b := range bases[repo] {
+			refs = append(refs, "refs/heads/"+b)
+		}
 		at, err := lsRemote(sshURL(repo), refs)
 		if err != nil {
 			return fmt.Errorf("could not check %s on GitHub: %w", repo, err)
@@ -547,6 +567,21 @@ func (a *App) poll() (found int, err error) {
 		}
 		return nil
 	})
+	// the target branches too, to see new conflicts
+	if berr := each(repos, func(repo string) error {
+		for b := range bases[repo] {
+			now := heads[repo+" refs/heads/"+b]
+			if at, _ := git(a.mainRepo(repo), "rev-parse", "--verify", "--quiet", baseRef(b)); now == "" || now == at {
+				continue
+			}
+			if err := a.fetchBase(repo, b); err != nil {
+				return fmt.Errorf("could not get the latest %s of %s: %w", b, repo, err)
+			}
+		}
+		return nil
+	}); err == nil {
+		err = berr
+	}
 	for _, r := range a.st.reviews() {
 		for repo, p := range r.PRs {
 			now := heads[fmt.Sprintf("%s refs/pull/%d/head", repo, p.Num)]
@@ -569,6 +604,11 @@ func (a *App) poll() (found int, err error) {
 			if kind != "rebased" {
 				a.notify("Code updated: "+r.Name, fmt.Sprintf("%s #%d has new code. Please check again.", repo, p.Num))
 			}
+		}
+	}
+	for _, r := range a.st.reviews() {
+		if r.Dev == nil {
+			a.checkClash(r.Name)
 		}
 	}
 	a.changed()

@@ -144,8 +144,9 @@ ${S.extSeen ? `<details class="help"><summary>How to set it up in another Chrome
       'space',
       'Storage',
       P.bin,
-      'Free up space',
+      'See and free up space',
       [
+        ['Space used', 'size disk big worktree folder database review task gb', spaceCard()],
         [
           'Leftovers',
           'delete clean space disk free storage',

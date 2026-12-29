@@ -87,6 +87,9 @@ func New(home, dir string, port int, files Files) (*App, error) {
 	if a.ghToken() != "" {
 		a.gh.State = "wait"
 	}
+	if err := a.addUsed(); err != nil {
+		return nil, err
+	}
 	return a, a.writeExtension()
 }
 

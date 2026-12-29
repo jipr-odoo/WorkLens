@@ -13,6 +13,9 @@ func (p *PR) setState(i prInfo) (justClosed bool) {
 	if !i.Closed || justClosed {
 		p.ClosedOK = false
 	}
+	if i.Closed {
+		p.Clash, p.ClashAt = nil, ""
+	}
 	p.Closed, p.Merged = i.Closed, i.Merged
 	return justClosed
 }
@@ -57,21 +60,20 @@ func (a *App) checkClosed(now bool) error {
 			just := false
 			_ = a.st.editReview(r.Name, func(x *Review) error {
 				if q := x.PRs[repo]; q != nil && q.Num == p.Num {
-					just = q.setState(*i)
+					if just = q.setState(*i); just {
+						x.ClosedSeen, x.ClosedTold = false, false
+					}
 				}
 				return nil
 			})
 			if just {
-				a.notify("PR closed: "+r.Name, fmt.Sprintf("%s #%d was %s on GitHub. You can remove this review to free the space.", repo, p.Num, i.word()))
+				a.tellClosed(r.Name, repo, p.Num)
 			}
 		}
 	}
 	return last
 }
 
-func (i prInfo) word() string {
-	if i.Merged {
-		return "merged"
-	}
-	return "closed"
+func (a *App) tellClosed(name, repo string, num int) {
+	a.notify("PR closed: "+name, fmt.Sprintf("%s #%d is closed on GitHub. You can remove this review to free the space.", repo, num))
 }

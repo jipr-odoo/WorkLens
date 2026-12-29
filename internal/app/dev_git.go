@@ -41,7 +41,9 @@ type RepoScan struct {
 	Rebasing bool     `json:"rebasing"`
 	Push     string   `json:"push"` // the command for your own terminal
 	Err      string   `json:"err"`
-	Sig      string   `json:"sig"` // changes with the files
+	Sig      string   `json:"sig"`   // changes with the files
+	Clash    []Clash  `json:"clash"` // conflicts that your commits have with the target branch
+	clashAt  string
 	stamp    string
 }
 
@@ -128,6 +130,13 @@ func (a *App) scanRepo(rev *Review, repo string, old *RepoScan, free bool) *Repo
 	if s.Commits, err = commits(wt, base); err != nil {
 		s.Err = err.Error()
 		return s
+	}
+	if len(s.Commits) > 0 && s.Behind > 0 {
+		if old != nil && old.clashAt == refs {
+			s.Clash, s.clashAt = old.Clash, refs
+		} else if l, err := clashes(wt, base, s.Head); err == nil {
+			s.Clash, s.clashAt = l, refs
+		}
 	}
 	touched := map[string]bool{}
 	for _, f := range files {

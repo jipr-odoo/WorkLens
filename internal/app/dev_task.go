@@ -149,12 +149,9 @@ func (a *App) createTask(in NewTask, step func(string)) (name string, err error)
 		}
 		name = fmt.Sprintf("%s-%d", n, i)
 	}
-	set := a.st.settings()
+	set, all, def := a.st.settings(), a.skills(), a.defaults()
 	rev := &Review{Name: name, Base: in.Base, Extra: in.Extra, DBSource: "demo", Created: time.Now(),
-		Dev: &Dev{Title: in.Title, Branch: in.Branch, Mine: in.Mine, Spec: in.Spec, Skills: a.known(set.Coding, codingSkills), Checks: a.known(set.Checks, nil)}}
-	if len(rev.Dev.Checks) == 0 {
-		rev.Dev.Checks = a.reviewSkill()
-	}
+		Dev: &Dev{Title: in.Title, Branch: in.Branch, Mine: in.Mine, Spec: in.Spec, Skills: withUsed(all, def["coding"]), Checks: withUsed(all, def["checks"])}}
 	rev.fill()
 	defer a.lock(name)()
 	step("Getting the latest " + in.Base)

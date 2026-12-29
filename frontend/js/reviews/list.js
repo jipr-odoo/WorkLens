@@ -1,7 +1,7 @@
 'use strict';
 // Reviews: what they need from you, and the list on the left.
 
-const F = w => w.findings.find(f => f.id == U.f) || w.findings[0];
+const F = w => w.findings.find(f => f.id == U.f) || w.findings.find(f => !isPast(f)) || w.findings[0];
 
 const C = w => w.comments.find(c => c.id == U.c) || w.comments[0];
 
@@ -29,27 +29,42 @@ const SEV = { Blocking: 'bad', 'Should fix': 'warn', Minor: 'mut' };
 
 const prs = w => R.filter(r => w.prs[r]);
 
-const list = () =>
-  S.reviews
-    .filter(w =>
-      (
-        w.name +
-        ' ' +
-        prs(w)
-          .map(r => w.prs[r].num + ' ' + w.prs[r].branch)
-          .join(' ')
-      )
-        .toLowerCase()
-        .includes(U.q.toLowerCase()),
+const found = () =>
+  S.reviews.filter(w =>
+    (
+      w.name +
+      ' ' +
+      prs(w)
+        .map(r => w.prs[r].num + ' ' + w.prs[r].branch)
+        .join(' ')
     )
+      .toLowerCase()
+      .includes(U.q.toLowerCase()),
+  );
+
+// the closed ones first, in a group of their own
+const list = () => {
+  const l = found(),
+    d = l.filter(doneW),
+    o = l.filter(w => !doneW(w));
+  return (
+    (d.length ? `<p class="grp">Closed on GitHub (${d.length})</p>${rows(d)}${o.length ? '<p class="grp">Open</p>' : ''}` : '') + rows(o) ||
+    '<p class="mut">No matching review.</p>'
+  );
+};
+
+// a new drawing goes on where the pulse was
+const rows = l =>
+  l
     .map(
       w =>
-        `<div class="ti">${B('w', `${lightW(w)}<span><b>${E(w.name)}</b><span class="mut">${prs(w).join(', ')}<br>${open(w) ? plural(open(w), 'open finding') : Object.keys(w.reviewed).length ? 'All handled' : 'Not reviewed'}${w.server == 'running' ? ', server on' : ''}${w.claude == 'running' ? ', Claude on' : ''}</span>${allShut(w) ? '<br><span class="tag">PR closed</span>' : news(w).length ? '<br><span class="tag">Code updated</span>' : ''}</span>`, w.name, '', cur(w == W()))}${B('del', '', w.name, 'tr', `title="Remove this review" aria-label="Remove ${E(w.name)}"`)}</div>`,
+        `<div class="ti ${doneW(w) ? 'done' : ''} ${newDone(w) ? (entering(w) ? 'enter' : 'pulse') : ''}" ${newDone(w) && !entering(w) ? `style="animation-delay:-${Date.now() % 1800}ms"` : ''}>${B('w', `${lightW(w)}<span><b>${E(w.name)}</b><span class="mut">${prs(w).join(', ')}<br>${open(w) ? plural(open(w), 'open finding') : Object.keys(w.reviewed).length ? 'All handled' : 'Not reviewed'}${w.server == 'running' ? ', server on' : ''}${w.claude == 'running' ? ', Claude on' : ''}</span>${allShut(w) ? '<br>' + doneTag() : news(w).length ? '<br><span class="tag">Code updated</span>' : ''}${clashes(w).length ? `${news(w).length ? ' ' : '<br>'}<span class="tag cft">Conflicts</span>` : ''}</span>`, w.name, '', cur(w == W()))}${B('del', '', w.name, 'tr', `title="Remove this review" aria-label="Remove ${E(w.name)}"`)}</div>`,
     )
-    .join('') || '<p class="mut">No matching review.</p>';
+    .join('');
 
 Object.assign(A, {
   w(v) {
+    seeDone(S.reviews.find(r => r.name == v));
     U.w = v;
     U.f = U.c = '';
     U.log = '';

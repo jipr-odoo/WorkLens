@@ -31,9 +31,8 @@ function closedNote(w) {
   const l = shut(w);
   if (!l.some(r => !w.prs[r].closedOk)) return '';
   const all = allShut(w),
-    rest = prs(w).filter(r => !w.prs[r].closed),
-    say = r => `${r} #${w.prs[r].num} is ${w.prs[r].merged ? 'merged' : 'closed'}`;
-  return `<div class="new" role="status"><p><b>${l.map(say).join(' and ')} on GitHub.</b><br>${all ? 'If you are done with it, remove this review to free the space it uses.' : `${rest.map(r => `${r} #${w.prs[r].num}`).join(' and ')} ${rest.length > 1 ? 'are' : 'is'} still open, so you may want to keep this review.`}</p>${B('del', 'Remove review', '', all ? 'p' : '')}${B('closedok', 'Keep it')}</div>`;
+    rest = prs(w).filter(r => !w.prs[r].closed);
+  return `<div class="new" role="status"><p><b>${l.map(r => `${r} #${w.prs[r].num}`).join(' and ')} ${l.length > 1 ? 'are' : 'is'} closed on GitHub.</b><br>${all ? 'If you are done with it, remove this review to free the space it uses.' : `${rest.map(r => `${r} #${w.prs[r].num}`).join(' and ')} ${rest.length > 1 ? 'are' : 'is'} still open, so you may want to keep this review.`}</p>${B('del', 'Remove review', '', all ? 'p' : '')}${B('closedok', 'Keep it')}</div>`;
 }
 
 function work() {
@@ -48,7 +47,7 @@ function work() {
 ${working(w.job || S.job)}${closedNote(w)}${conf.map(r => `<div class="new"><p><b>${r} has conflicts with ${E(w.prs[r].base)}.</b><br>${(w.prs[r].conflictIn || []).map(E).join(', ')}</p>${B('term', 'Solve in terminal', r)}${B('settled', 'I finished the rebase', r)}${B('abort', 'Cancel the rebase', r)}</div>`).join('')}${n.length ? `<div class="new" role="status"><p><b>Code updated${Object.keys(w.reviewed).length ? ' after your review' : ''}. Please check again.</b><br>${n.map(r => `${r}: ${newText(w.prs[r])}, seen at ${time(w.prs[r].seenAt)}`).join('. ')}.</p>${B('recheck', 'Fetch and check again', '', 'p')}${B('commits', 'See what changed')}</div>` : ''}
 <div class="repos">${R.map(r => {
     const p = w.prs[r];
-    return `<details name="rm" id="d-${r}" class="pill ${!p ? 'none' : p.incoming ? 'up' : p.behind || p.conflict ? 'behind' : ''}"><summary>${p ? `<i></i><b>${r}</b><span class="m">#${p.num}</span><span>${p.closed ? (p.merged ? 'Merged' : 'Closed') : p.conflict ? 'Conflicts' : p.incoming ? newText(p) : p.behind ? p.behind + ' behind' : 'Up to date'}</span>` : `<b>${r}</b><span>No PR</span>`}${icon(CHEV)}</summary><div class="menu"><code>${E(p ? p.branch : w.bases[r])}</code>${p ? '' : B('addpr', 'Add PR', r)}${p ? B('pr', 'Open PR', r) + B('runbot', 'Open Runbot', r) + B('rblink', 'Set Runbot link', r) + B('fetch', 'Fetch latest', r) + B('rebase', 'Rebase on ' + E(p.base), r) : ''}${w.trees.includes(r) ? B('term', 'Terminal', r) : ''}</div></details>`;
+    return `<details name="rm" id="d-${r}" class="pill ${!p ? 'none' : p.closed ? 'shut' : p.incoming ? 'up' : p.behind || p.conflict ? 'behind' : ''} ${clashes(w).includes(r) ? 'clash' : ''}"><summary>${p ? `<i></i><b>${r}</b><span class="m">#${p.num}</span><span>${p.closed ? 'Closed' : p.conflict ? 'Conflicts' : p.incoming ? newText(p) : p.behind ? p.behind + ' behind' : 'Up to date'}</span>${p.conflict ? '' : clashChip(w, r)}` : `<b>${r}</b><span>No PR</span>`}${icon(CHEV)}</summary><div class="menu"><code>${E(p ? p.branch : w.bases[r])}</code>${clashMenu(w, r)}${p ? '' : B('addpr', 'Add PR', r)}${p ? B('pr', 'Open PR', r) + B('runbot', 'Open Runbot', r) + B('rblink', 'Set Runbot link', r) + B('fetch', 'Fetch latest', r) + B('rebase', 'Rebase on ' + E(p.base), r) : ''}${w.trees.includes(r) ? B('term', 'Terminal', r) : ''}</div></details>`;
   }).join('')}${B('repoadd', 'Add repository', w.name, 'more', w.job || S.job ? 'disabled' : '')}</div>
 ${bar(w)}${tabs[U.tab](w)}</main>`;
 }

@@ -56,6 +56,11 @@ When a review is finished, also write %[1]s/%[2]s/findings.json with the Write t
 
 Other files that you make for the user, such as pictures, GIFs, videos, notes or tables, go in %[1]s/%[2]s/outputs/, whatever folder the skill names. WorkLens shows them in its Outputs tab.
 `, root, outName, strings.Join(rev.repos(), "|"))
+	n, err := a.giveEarlier(rev)
+	if err != nil {
+		return "", err
+	}
+	b.WriteString(earlierWords(root, n))
 	b.WriteString(a.serverWords(root, rev))
 	return b.String(), nil
 }
@@ -101,11 +106,13 @@ func (a *App) startReview(name string, restart bool) error {
 		return errors.New("choose at least one skill first")
 	}
 	known, ui := map[string]bool{}, map[string]bool{}
-	for _, s := range a.skills() {
+	all := a.skills()
+	for _, s := range all {
 		known[s.Name], ui[s.Name] = true, s.UI
 	}
+	start, skip := splitUsed(all, rev.Skills)
 	main, more := "", []string{}
-	for _, s := range rev.Skills {
+	for _, s := range start {
 		switch {
 		case !known[s]:
 			return fmt.Errorf("skill %s was not found any more; choose the skills again", s)
@@ -123,8 +130,11 @@ func (a *App) startReview(name string, restart bool) error {
 	if len(more) > 0 {
 		p += ". Then also use " + strings.Join(more, ", ") + " on the same change and combine the findings"
 	}
+	if len(skip) > 0 {
+		p += "." + skipWords(skip)
+	}
 	if rev.Extra != "" {
-		p += ". " + oneLine(rev.Extra)
+		p = strings.TrimSuffix(p, ".") + ". " + oneLine(rev.Extra)
 	}
 	return a.launch(rev, p, restart, nil, false)
 }
@@ -166,7 +176,10 @@ func (a *App) launch(rev *Review, prompt string, restart bool, ports []int, ui b
 	cl := []string{"claude", "--append-system-prompt", ctx,
 		"--allowedTools", "Read", "Grep", "Glob", "Write(./" + outName + "/**)", "Edit(./" + outName + "/**)", "Bash(git -C * diff *)", "Bash(git -C * log *)", "Bash(git -C * show *)",
 		"--", prompt}
-	return a.openClaude(rev, cl, hosts, ports, ui)
+	if err := a.openClaude(rev, cl, hosts, ports, ui); err != nil {
+		return err
+	}
+	return a.st.editReview(rev.Name, func(r *Review) error { r.NewRun = true; return nil })
 }
 
 func (a *App) openClaude(rev *Review, cl, hosts []string, ports []int, ui bool) error {

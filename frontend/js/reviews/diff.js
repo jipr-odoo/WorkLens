@@ -31,7 +31,7 @@ function fileView(w, f, i) {
     !n
       ? ''
       : w.findings
-          .filter(x => x.repo == f.repo && x.path == f.path && x.line == n && x.status != 'dismissed')
+          .filter(x => x.repo == f.repo && x.path == f.path && x.line == n && !isPast(x))
           .map(
             x =>
               `<div class="note"><p><b class="${SEV[x.severity]}">${E(x.severity)}</b>${x.status == 'posted' ? ', posted' : ''}<br>${E(x.title)}</p>${B('gofind', 'Open finding', x.id)}</div>`,
