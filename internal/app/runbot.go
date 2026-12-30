@@ -274,11 +274,15 @@ func (a *App) checkBuilds(only string, asked bool) error {
 			}
 		}
 	}
-	if len(branches) == 0 {
-		return nil
+	var got map[string]*Bot
+	var err error
+	if len(branches) > 0 {
+		got, err = askRunbot(set.RunbotAPI, branches, prs)
 	}
-	got, err := askRunbot(set.RunbotAPI, branches, prs)
 	a.mu.Lock()
+	if only == "" {
+		a.botAt, a.botErr = time.Now(), err != nil
+	}
 	for _, b := range branches {
 		if err == nil {
 			a.bots[b] = got[b]

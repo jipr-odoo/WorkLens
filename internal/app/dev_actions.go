@@ -35,20 +35,20 @@ func (a *App) doDev(action string, q req) (any, error) {
 		if err := a.checkTask(&q.Task); err != nil {
 			return nil, err
 		}
-		return nil, a.job("", func(step func(string)) error {
+		return nil, a.make(making{Kind: "dev", Name: q.Task.Title, Steps: 2, run: func(step func(string)) (string, error) {
 			name, err := a.createTask(q.Task, step)
 			if err != nil {
-				return err
+				return "", err
 			}
 			_, _ = a.scan(name)
-			a.send("task", name)
+			a.made("task", name)
 			go func() { _ = a.checkBuilds(name, false) }()
 			rev, err := a.st.review(name)
 			if err != nil || rev.Dev.Approved {
-				return err
+				return name, err
 			}
-			return a.tell(name, planPrompt(rev, a.leftOut(rev)), true, resultFiles...)
-		})
+			return name, a.tell(name, planPrompt(rev, a.leftOut(rev)), true, resultFiles...)
+		}})
 	}
 	if action == "dev-paste" {
 		return a.pastePicture()

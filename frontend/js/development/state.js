@@ -171,13 +171,14 @@ const touched = t =>
     .map(x => x[0]);
 
 const devList = () =>
-  S.tasks
+  making('dev') +
+  (S.tasks
     .filter(t => (t.dev.title + ' ' + t.dev.branch).toLowerCase().includes((U.dq || '').toLowerCase()))
     .map(
-      t =>
-        `<div class="ti">${B('dw', `${lightT(t)}<span><b>${E(t.dev.title)}</b><span class="mut">${touched(t).join(', ') || 'No changes yet'}<br>Target ${E(t.base)}</span><br>${stateTag(t)}${clashes(t).length ? ' <span class="tag cft">Conflicts</span>' : ''}</span>`, t.name, '', cur(t == Task()))}${Bi('ddel', '', t.name, 'tr', P.bin, `title="Delete this task, keep its branch" aria-label="Delete ${E(t.dev.title)}, keep its branch"`)}</div>`,
+      (t, _, __, f = isFresh(t, Task())) =>
+        `<div class="ti ${f ? 'fresh' : ''}" ${f ? since(FRESH.get(t.name)) : ''}>${B('dw', `${lightT(t)}<span><b>${E(t.dev.title)}</b><span class="mut">${touched(t).join(', ') || 'No changes yet'}<br>Target ${E(t.base)}</span>${f ? freshTag + ' ' : '<br>'}${stateTag(t)}${clashes(t).length ? ' <span class="tag cft">Conflicts</span>' : ''}</span>`, t.name, '', cur(t == Task()))}${Bi('ddel', '', t.name, 'tr', P.bin, `title="Delete this task, keep its branch" aria-label="Delete ${E(t.dev.title)}, keep its branch"`)}</div>`,
     )
-    .join('') || `<p class="mut">${S.tasks.length ? 'No matching task.' : 'No tasks.'}</p>`;
+    .join('') || `<p class="mut">${S.tasks.length ? 'No matching task.' : 'No tasks.'}</p>`);
 
 const cmdTell = async (action, more, tab = true) => {
   const t = Task(),

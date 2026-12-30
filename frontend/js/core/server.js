@@ -124,11 +124,10 @@ function listen() {
     if (d.type == 'quit') askQuit();
     if (d.type == 'noext') noExt(d.text == 'one');
     if (d.type == 'task') {
-      U.dw = d.text;
-      U.page = 'dev';
       mem(d.text).tab = '';
-      toast('The task is ready');
+      ready('dev', d.text);
     }
+    if (d.type == 'notmade' && U.page != d.text) toast(`It could not be made. See ${d.text == 'work' ? 'Reviews' : 'Development'}`, true);
     if (d.type == 'goto') {
       const [n, t] = d.text.split(' ');
       if (S?.tasks.some(x => x.name == n)) {
@@ -156,12 +155,7 @@ function listen() {
       toast(`Claude wrote the skill ${d.text}. Check it on the Skills page`);
       U.draft = true;
     }
-    if (d.type == 'created') {
-      U.w = d.text;
-      U.page = 'work';
-      U.tab = 'findings';
-      toast(`${d.text} is checked out`);
-    }
+    if (d.type == 'created') ready('work', d.text);
     clearTimeout(rt);
     rt = setTimeout(refresh, 80);
   };

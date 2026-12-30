@@ -120,9 +120,11 @@ Object.assign(A, {
         },
       });
       A.close();
+      stay();
       U.page = 'dev';
+      U.dq = '';
       draw();
-      toast('Making the folders. The first time can take a few minutes.');
+      if ($('aside')) $('aside').scrollTop = 0;
     } catch (e) {
       formErr(e);
     }

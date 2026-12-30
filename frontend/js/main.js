@@ -117,7 +117,8 @@ document.addEventListener('input', e => {
   } else if (t.id == 'extra') {
     const v = (w.extra = t.value);
     later('extra', () => post('set-extra', { review: w.name, text: v }));
-  } else if (t.id == 'bgstr') {
+  } else if (t.id == 'api') U.api = t.value;
+  else if (t.id == 'bgstr') {
     S.settings.bgStr = +t.value;
     $('#strv').textContent = t.value;
     look();
@@ -163,7 +164,7 @@ document.addEventListener('change', async e => {
     U.osv = null;
     draw();
   } else if (t.id == 'osv') U.osv = t.checked;
-  else if (t.id == 'poll') setting({ pollMin: +t.value });
+  else if (t.id == 'bell') U.bell = t.checked;
   else if (t.id == 'bgfile' && t.files[0]) photo(t.files[0]);
 });
 

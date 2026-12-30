@@ -362,7 +362,7 @@ Files in `internal/app`, by the start of their name:
 
 | File | What it does |
 | --- | --- |
-| `app.go`, `run.go`, `store.go` | Running jobs and the timer, starting other programs, saved data |
+| `app.go`, `making.go`, `run.go`, `store.go` | Running jobs and the timer, the card of a new review or task, starting other programs, saved data |
 | `web.go`, `web_state.go` | Web layer for our own window only, and what the page reads |
 | `actions.go`, `actions_app.go`, `settings.go` | What the buttons do: for a review, and for the whole app |
 | `git.go`, `diff.go`, `repos.go` | Git helpers, diff and the list of repositories, for reviews and tasks |
@@ -458,11 +458,11 @@ sequenceDiagram
 
 ## When the developer pushes again
 
-WorkLens only compares commit numbers. Your worktree does not change until you fetch.
+WorkLens only compares commit numbers. Your worktree does not change until you fetch. By default it checks only when you press **Check now**. In Settings you can let it check by itself, for PRs and for Runbot.
 
 ```mermaid
 flowchart TD
-  T["Every few minutes, or Check now"] --> Q{"Is the PR's last commit new?"}
+  T["Check now, or the time you set"] --> Q{"Is the PR's last commit new?"}
   Q -->|"No"| T
   Q -->|"Yes"| D["Download it to a hidden git reference"]
   D --> K{"What changed?"}

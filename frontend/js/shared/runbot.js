@@ -53,17 +53,17 @@ function botView(branch, heads, opt, own) {
   const tog = (k, l, on, off, why) =>
     `<label class="tg ${off ? 'no' : ''}" title="${why}"><input type="checkbox" role="switch" id="bo-${k}-${E(branch)}" data-bot="${k}" data-branch="${E(branch)}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}>${l}</label>`;
   const say = !auto
-    ? 'Automatic checks are off in Settings.'
+    ? 'WorkLens checks only when you press Check now.'
     : opt.off
       ? 'Automatic checks are paused for this branch.'
-      : `Checks every ${set.runbotMin} minutes${!set.runbotBell ? ', notifications are off in Settings' : opt.mute ? ', notifications are muted' : ''}.`;
+      : `Checks ${everyText(set.runbotMin)}${!set.runbotBell ? ', notifications are off in Settings' : opt.mute ? ', notifications are muted' : ''}.`;
   const bad = known ? botBad(b).length : 0,
     n = known ? botBusy(b) : 0,
     v = x => (!x.done ? ['mut', 'Testing'] : x.ok ? ['ok', 'Passed'] : [x.known ? 'warn' : 'bad', 'Failed']);
-  return `<div class="row"><h2>${!known ? 'No builds yet' : bad ? `${plural(bad, 'build')} failed` : n ? 'Runbot is testing' : 'Builds are done'}</h2><span class="sp"></span>${tog('off', 'Auto check', go, !auto, !auto ? 'Off for all branches in Settings' : opt.off ? 'Paused for this branch' : `Checks this branch every ${set.runbotMin} minutes`)}${tog('mute', 'Notify', go && set.runbotBell && !opt.mute, !go || !set.runbotBell, !set.runbotBell ? 'Off for all branches in Settings' : !go ? 'Needs Auto check' : opt.mute ? 'Muted for this branch' : 'Tells you when a build fails or all are done')}${Bi('botnow', 'Check now', '', '', I.rebase)}${B('runbot', ic(I.bot) + 'Open Runbot', own ? '' : Object.keys(heads)[0])}${own && bad ? Bi('dbotfix', 'Ask Claude to fix', '', 'p', P.spark, working2(Task()) ? 'disabled' : '') : ''}</div>
+  return `<div class="row"><h2>${!known ? 'No builds yet' : bad ? `${plural(bad, 'build')} failed` : n ? 'Runbot is testing' : 'Builds are done'}</h2><span class="sp"></span>${tog('off', 'Auto check', go, !auto, !auto ? 'Off for all branches in Settings' : opt.off ? 'Paused for this branch' : `Checks this branch ${everyText(set.runbotMin)}`)}${tog('mute', 'Notify', go && set.runbotBell && !opt.mute, !go || !set.runbotBell, !set.runbotBell ? 'Off for all branches in Settings' : !go ? 'Needs Auto check' : opt.mute ? 'Muted for this branch' : 'Tells you when a build fails or all are done')}${Bi('botnow', 'Check now', '', '', I.rebase)}${B('runbot', ic(I.bot) + 'Open Runbot', own ? '' : Object.keys(heads)[0])}${own && bad ? Bi('dbotfix', 'Ask Claude to fix', '', 'p', P.spark, working2(Task()) ? 'disabled' : '') : ''}</div>
 <p class="mut" style="margin:6px 0 8px">Branch <code>${E(branch)}</code>. ${b?.at > '2000' ? `Checked at ${time(b.at)}. ` : ''}${say}</p>${b?.err ? `<p class="bad">${E(b.err)}</p>` : ''}${
     !known
-      ? '<p class="mut">Runbot starts when the branch is pushed.</p>'
+      ? `<p class="mut">${b || auto ? 'Runbot starts when the branch is pushed.' : 'Press Check now to see the builds.'}</p>`
       : (now ? '' : '<p class="warn">These builds are for older code. New ones start when the branch is pushed.</p>') +
         [...b.builds]
           .sort((x, y) => (x.done && !x.ok ? (x.known ? 1 : 0) : x.done ? 3 : 2) - (y.done && !y.ok ? (y.known ? 1 : 0) : y.done ? 3 : 2))

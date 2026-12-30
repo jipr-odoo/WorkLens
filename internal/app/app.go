@@ -56,7 +56,12 @@ type App struct {
 
 	stopDraft func() // while Claude writes a skill
 
-	exe    string // this program
+	exe       string // this program
+	making    *making
+	makingJob bool      // the job without a review is that one
+	botAt     time.Time // the last look for all builds
+	botErr    bool
+
 	up     *upgrade
 	upErr  string // why the last look for a new version failed
 	stopUp func() // while an update runs
@@ -95,6 +100,7 @@ func New(home, dir string, port int, files Files) (*App, error) {
 	if err := os.WriteFile(a.box, files.Box, 0o755); err != nil {
 		return nil, err
 	}
+	a.polled = st.s.Polled
 	if a.ghToken() != "" {
 		a.gh.State = "wait"
 	}
@@ -180,7 +186,14 @@ func (a *App) job(review string, f func(step func(string)) error) error {
 }
 
 func (a *App) Loop() {
-	go func() { a.ghRefresh(); go a.ghKeep(); _ = a.checkClosed(true); a.changed() }()
+	go func() {
+		a.ghRefresh()
+		go a.ghKeep()
+		if a.st.settings().PollMin > 0 {
+			_ = a.checkClosed(true)
+		}
+		a.changed()
+	}()
 	go func() { _ = a.checkSkills() }()
 	go a.keepUpdated()
 	go func() {
@@ -190,17 +203,36 @@ func (a *App) Loop() {
 			}
 		}
 	}()
-	next, bot := time.Now().Add(3*time.Second), time.Now().Add(5*time.Second)
+	start := time.Now()
 	for range time.Tick(time.Second) {
-		if m := a.st.settings().PollMin; m > 0 && time.Now().After(next) {
-			a.checkNow(false)
-			next = time.Now().Add(time.Duration(m) * time.Minute)
+		if time.Since(start) < 3*time.Second {
+			continue
 		}
-		if s := a.st.settings(); s.RunbotMin > 0 && s.RunbotAPI != "" && time.Now().After(bot) {
-			bot = time.Now().Add(time.Duration(s.RunbotMin) * time.Minute)
+		s := a.st.settings()
+		a.mu.Lock()
+		code := due(s.PollMin, a.polled, a.pollErr != "")
+		bots := s.RunbotAPI != "" && due(s.RunbotMin, a.botAt, a.botErr) // after a start always, as builds are not saved
+		if bots {
+			a.botAt = time.Now()
+		}
+		a.mu.Unlock()
+		if bots {
 			go func() { _ = a.checkBuilds("", false) }()
 		}
+		if code {
+			a.checkNow(false)
+		}
 	}
+}
+
+// due tells whether it is time to look again, every so many minutes. After a
+// failure it does not wait longer than an hour.
+func due(every int, last time.Time, failed bool) bool {
+	if failed {
+		every = min(every, 60)
+	}
+	d := time.Since(last)
+	return every > 0 && (d >= time.Duration(every)*time.Minute || d < 0)
 }
 
 func (a *App) checkNow(asked bool) int {
@@ -222,7 +254,9 @@ func (a *App) checkNow(asked bool) int {
 	if err != nil {
 		a.pollErr = err.Error()
 	}
+	now := a.polled
 	a.mu.Unlock()
+	_ = a.st.edit(func(s *State) error { s.Polled = now; return nil })
 	a.changed()
 	return n
 }

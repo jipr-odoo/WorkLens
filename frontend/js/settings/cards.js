@@ -19,17 +19,8 @@ const ghView = {
 
 const setRunbot = () => {
   const s = S.settings;
-  return `<p class="mut">Shows the build results of your tasks and reviews. The API is public and read only, so it needs no key.</p><p style="margin:8px 0">${s.runbotApi ? '<b class="ok">On</b>' : '<b class="warn">Off</b>'}</p><label class="f" for="api">API address<input type="text" id="api" value="${E(s.runbotApi)}" placeholder="${E(S.runbotDefault)}" spellcheck="false"></label><p class="mut" style="margin-top:6px">Leave it empty to turn this off. WorkLens sends only branch names and PR numbers to this address.</p>
-<label class="f" for="every" style="margin-top:14px">Check builds<select id="every" style="width:auto;justify-self:start">${[
-    [2, 'every 2 minutes'],
-    [5, 'every 5 minutes'],
-    [15, 'every 15 minutes'],
-    [0, 'only when I ask'],
-  ]
-    .map(([v, l]) => `<option value="${v}" ${s.runbotMin == v ? 'selected' : ''}>${l}</option>`)
-    .join(
-      '',
-    )}</select></label><label class="sk" style="border:0;margin-top:6px"><input type="checkbox" id="bell" ${s.runbotBell ? 'checked' : ''}><span>Notify me when a build fails or all builds are done<br><span class="mut">Once for each push, not at every check. Known errors do not count as failed.</span></span></label><div class="row" style="margin-top:8px">${Bi('rbtest', 'Save and test', '', 'p', P.check)}${Bi('rbsample', 'Show a sample notification', '', '', P.chat)}${s.runbotApi == S.runbotDefault ? '' : Bi('rbreset', 'Use the Odoo Runbot', '', '', P.undo)}</div>`;
+  return `<p class="mut">Shows the build results of your tasks and reviews. The API is public and read only, so it needs no key.</p><p style="margin:8px 0">${s.runbotApi ? '<b class="ok">On</b>' : '<b class="warn">Off</b>'}</p><label class="f" for="api">API address<input type="text" id="api" value="${E(U.api ?? s.runbotApi)}" placeholder="${E(S.runbotDefault)}" spellcheck="false"></label><p class="mut" style="margin-top:6px">Leave it empty to turn this off. WorkLens sends only branch names and PR numbers to this address.</p>
+<h3 class="evh">Check builds</h3>${everyBox('runbotMin', S.botAt, 'WorkLens asks Runbot only when you press Check now. You get no message when a build fails.', 'It also checks each time WorkLens starts.', Bi('botall', 'Check now', '', '', I.rebase, s.runbotApi ? '' : 'disabled'))}<label class="sk" style="border:0;margin-top:6px"><input type="checkbox" id="bell" ${(U.bell ?? s.runbotBell) ? 'checked' : ''}><span>Notify me when a build fails or all builds are done<br><span class="mut">Once for each push, not at every check. Known errors do not count as failed.</span></span></label><div class="row" style="margin-top:8px">${Bi('rbtest', 'Save and test', '', 'p', P.check)}${Bi('rbsample', 'Show a sample notification', '', '', P.chat)}${s.runbotApi == S.runbotDefault ? '' : Bi('rbreset', 'Use the Odoo Runbot', '', '', P.undo)}</div>`;
 };
 
 const setEditor = () => {
@@ -100,19 +91,12 @@ ${S.extSeen ? `<details class="help"><summary>How to set it up in another Chrome
         [
           'Checking for new code',
           'poll interval minutes notification closed pr update refresh',
-          `<p class="mut">WorkLens asks GitHub whether a PR has new commits. Your worktrees only change when you fetch.</p><div class="row"><label for="poll">Check</label><select id="poll" style="width:auto">${[
-            [1, 'every minute'],
-            [5, 'every 5 minutes'],
-            [15, 'every 15 minutes'],
-            [0, 'only when I ask'],
-          ]
-            .map(o => `<option value="${o[0]}" ${o[0] == s.pollMin ? 'selected' : ''}>${o[1]}</option>`)
-            .join('')}</select>${B('checknow', 'Check now')}</div>`,
+          `<p class="mut">WorkLens asks GitHub whether a PR has new commits. Your worktrees only change when you fetch.</p>${everyBox('pollMin', S.polled, 'WorkLens asks GitHub only when you press Check now. You get no message about new commits, reviewer comments or closed PRs.', 'If WorkLens is closed then, it checks when you open it.', B('checknow', 'Check now'))}`,
         ],
         [
           'Repositories',
           'repo add remove community enterprise upgrade',
-          `<p class="mut">Reviews can have a PR in each of these. Repositories you add are checked out only when a review has a PR in them.</p>${working(S.job)}<div style="margin:8px 0 14px">${S.repos.map(x => `<div class="sk" style="grid-template-columns:150px minmax(0,1fr) auto;align-items:center"><b>${E(x.name)}</b><code>${E(x.slug)}</code>${CORE.includes(x.name) ? '<span class="mut">Always there</span>' : B('repodel', 'Remove', x.name, 'q')}</div>`).join('')}</div>${B('repoadd', 'Add repository', '', '', S.job ? 'disabled' : '')}`,
+          `<p class="mut">Reviews can have a PR in each of these. Repositories you add are checked out only when a review has a PR in them.</p>${working(pageJob())}<div style="margin:8px 0 14px">${S.repos.map(x => `<div class="sk" style="grid-template-columns:150px minmax(0,1fr) auto;align-items:center"><b>${E(x.name)}</b><code>${E(x.slug)}</code>${CORE.includes(x.name) ? '<span class="mut">Always there</span>' : B('repodel', 'Remove', x.name, 'q')}</div>`).join('')}</div>${B('repoadd', 'Add repository', '', '', S.job ? 'disabled' : '')}`,
         ],
         [
           'Folders',
@@ -196,12 +180,16 @@ Object.assign(A, {
   },
   rbtest() {
     const v = $('#api').value;
-    act('runbot-set', { text: v, num: +$('#every').value, value: $('#bell').checked }).then(r => {
+    act('runbot-set', { text: v, value: $('#bell').checked }).then(r => {
       if (r) {
+        U.api = U.bell = null;
         toast(v.trim() ? 'Runbot answered. Saved.' : 'Runbot status is off');
         refresh();
       }
     });
+  },
+  botall() {
+    act('builds-now', {}, 'Asking Runbot');
   },
   rbsample() {
     act('runbot-sample', {}, 'Sample sent');

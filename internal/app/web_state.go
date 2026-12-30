@@ -55,7 +55,12 @@ func (a *App) getState(w http.ResponseWriter, r *http.Request) {
 	sk, def, eds, old, set, dark := a.skills(), a.defaults(), editors(), len(a.leftovers()), a.st.settings(), systemDark()
 	up := a.st.update()
 	a.mu.Lock()
-	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "defaults": def, "update": a.updateState(up), "draft": a.draft(), "drafting": a.stopDraft != nil, "deletedSkills": a.short(a.deletedSkills()), "gh": a.gh, "job": a.jobs[""], "systemDark": dark,
+	var card *making // a copy: the real one changes while the reply is written
+	if a.making != nil {
+		c := *a.making
+		card = &c
+	}
+	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "defaults": def, "update": a.updateState(up), "draft": a.draft(), "drafting": a.stopDraft != nil, "deletedSkills": a.short(a.deletedSkills()), "gh": a.gh, "job": a.jobs[""], "making": card, "makingJob": a.makingJob, "botAt": a.botAt, "systemDark": dark,
 		"polled": a.polled, "extSeen": a.extSeen, "pollError": a.pollErr, "extension": a.short(filepath.Join(a.dir, "chrome-extension")), "extPath": filepath.Join(a.dir, "chrome-extension")}
 	a.mu.Unlock()
 	reply(w, res, nil)

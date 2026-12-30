@@ -17,6 +17,8 @@ var colourRe = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
 func anys(v any) []any { l, _ := v.([]any); return l }
 
+const maxEvery = 999 * 24 * 60 // minutes
+
 func setSettings(s *Settings, in map[string]any) error {
 	for k, v := range in {
 		str, _ := v.(string)
@@ -40,7 +42,9 @@ func setSettings(s *Settings, in map[string]any) error {
 		case "bgStr":
 			s.BgStr = min(40, max(5, int(num)))
 		case "pollMin":
-			s.PollMin = min(120, max(0, int(num)))
+			s.PollMin = min(maxEvery, max(0, int(num)))
+		case "runbotMin":
+			s.RunbotMin = min(maxEvery, max(0, int(num)))
 		case "nav":
 			l := []string{}
 			for _, x := range anys(v) {

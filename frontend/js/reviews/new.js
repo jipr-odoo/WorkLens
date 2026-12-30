@@ -36,9 +36,12 @@ Object.assign(A, {
         },
       });
       A.close();
+      stay();
       U.page = 'work';
+      U.full = false;
+      U.q = '';
       draw();
-      toast('Getting the code. The first time can take a few minutes.');
+      if ($('aside')) $('aside').scrollTop = 0;
     } catch (e) {
       formErr(e);
     }

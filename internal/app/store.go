@@ -125,8 +125,8 @@ type Review struct {
 type Settings struct {
 	Root     string `json:"root"`
 	Python   string `json:"python"`
-	Venv     string `json:"venv"` // already on in new terminals; empty: none
-	PollMin  int    `json:"pollMin"`
+	Venv     string `json:"venv"`    // already on in new terminals; empty: none
+	PollMin  int    `json:"pollMin"` // 0: only when asked
 	Theme    string `json:"theme"`
 	Accent   string `json:"accent"`
 	Bg       string `json:"bg"`
@@ -153,6 +153,7 @@ type State struct {
 	Settings Settings  `json:"settings"`
 	ExtToken string    `json:"extToken"`
 	Update   Update    `json:"update"`
+	Polled   time.Time `json:"polled"` // the last look for new code
 }
 
 type Store struct {
@@ -174,10 +175,10 @@ func openStore(dir string) (*Store, error) {
 	d := &st.s.Settings
 	home, _ := os.UserHomeDir()
 	if d.Root == "" {
-		*d = Settings{Root: filepath.Join(home, "odoo"), PollMin: 5, Theme: "system", Accent: "#0b5d63", Bg: "code", BgStr: 12}
+		*d = Settings{Root: filepath.Join(home, "odoo"), Theme: "system", Accent: "#0b5d63", Bg: "code", BgStr: 12}
 	}
 	if !d.Set2 {
-		d.Set2, d.Nav, d.Editor, d.RunbotAPI, d.RunbotMin, d.RunbotBel = true, []string{"work", "dev", "skills"}, "code", runbotAPI, 5, true
+		d.Set2, d.Nav, d.Editor, d.RunbotAPI, d.RunbotMin, d.RunbotBel = true, []string{"work", "dev", "skills"}, "code", runbotAPI, 0, true
 	}
 	if d.Python == "" {
 		d.Python = filepath.Join(d.Root, ".venv/bin/python")

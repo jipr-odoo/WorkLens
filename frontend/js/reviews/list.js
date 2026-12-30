@@ -48,8 +48,9 @@ const list = () => {
     d = l.filter(doneW),
     o = l.filter(w => !doneW(w));
   return (
-    (d.length ? `<p class="grp">Closed on GitHub (${d.length})</p>${rows(d)}${o.length ? '<p class="grp">Open</p>' : ''}` : '') + rows(o) ||
-    '<p class="mut">No matching review.</p>'
+    making('work') +
+    ((d.length ? `<p class="grp">Closed on GitHub (${d.length})</p>${rows(d)}${o.length ? '<p class="grp">Open</p>' : ''}` : '') + rows(o) ||
+      '<p class="mut">No matching review.</p>')
   );
 };
 
@@ -57,8 +58,8 @@ const list = () => {
 const rows = l =>
   l
     .map(
-      w =>
-        `<div class="ti ${doneW(w) ? 'done' : ''} ${newDone(w) ? (entering(w) ? 'enter' : 'pulse') : ''}" ${newDone(w) && !entering(w) ? `style="animation-delay:-${Date.now() % 1800}ms"` : ''}>${B('w', `${lightW(w)}<span><b>${E(w.name)}</b><span class="mut">${prs(w).join(', ')}<br>${open(w) ? plural(open(w), 'open finding') : Object.keys(w.reviewed).length ? 'All handled' : 'Not reviewed'}${w.server == 'running' ? ', server on' : ''}${w.claude == 'running' ? ', Claude on' : ''}</span>${allShut(w) ? '<br>' + doneTag() : news(w).length ? '<br><span class="tag">Code updated</span>' : ''}${clashes(w).length ? `${news(w).length ? ' ' : '<br>'}<span class="tag cft">Conflicts</span>` : ''}</span>`, w.name, '', cur(w == W()))}${B('del', '', w.name, 'tr', `title="Remove this review" aria-label="Remove ${E(w.name)}"`)}</div>`,
+      (w, _, __, f = isFresh(w, W())) =>
+        `<div class="ti ${f ? 'fresh' : ''} ${doneW(w) ? 'done' : ''} ${newDone(w) ? (entering(w) ? 'enter' : 'pulse') : ''}" ${f ? since(FRESH.get(w.name)) : newDone(w) && !entering(w) ? `style="animation-delay:-${Date.now() % 1800}ms"` : ''}>${B('w', `${lightW(w)}<span><b>${E(w.name)}</b><span class="mut">${prs(w).join(', ')}<br>${open(w) ? plural(open(w), 'open finding') : Object.keys(w.reviewed).length ? 'All handled' : 'Not reviewed'}${w.server == 'running' ? ', server on' : ''}${w.claude == 'running' ? ', Claude on' : ''}</span>${f ? freshTag : ''}${allShut(w) ? '<br>' + doneTag() : news(w).length ? '<br><span class="tag">Code updated</span>' : ''}${clashes(w).length ? `${news(w).length ? ' ' : '<br>'}<span class="tag cft">Conflicts</span>` : ''}</span>`, w.name, '', cur(w == W()))}${B('del', '', w.name, 'tr', `title="Remove this review" aria-label="Remove ${E(w.name)}"`)}</div>`,
     )
     .join('');
 

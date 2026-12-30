@@ -23,7 +23,7 @@ const TABS2 = t => {
 function devPage() {
   const t = Task();
   if (!t)
-    return `<main class="full"><div class="empty"><h1>Start your first task</h1><p class="mut">Paste a task, a spec or a bug report. Claude asks its questions, makes a plan and writes the code in its own folder. Your own checkouts stay as they are.</p>${working(S.job)}<div class="row">${Bi('dnew', 'New task', '', 'p', P.plus, S.job ? 'disabled' : '')}</div></div></main>`;
+    return `<main class="full"><div class="empty"><h1>Start your first task</h1><p class="mut">Paste a task, a spec or a bug report. Claude asks its questions, makes a plan and writes the code in its own folder. Your own checkouts stay as they are.</p>${makingAlone('dev')}<div class="row">${Bi('dnew', 'New task', '', 'p', P.plus, S.job ? 'disabled' : '')}</div></div></main>`;
   const n = next(t),
     m = mem(t.name),
     tab = devTab(t),
@@ -33,7 +33,7 @@ function devPage() {
     conf = Object.entries(d.conflict);
   return `<aside>${Bi('dnew', 'New task', '', 'p', P.plus, S.job ? 'disabled' : '')}<input type="text" id="dq" aria-label="Search tasks" placeholder="Search tasks" value="${E(U.dq || '')}"><div class="list">${devList()}</div></aside><main>
 <div class="row hd"><div><h1>${E(d.title)}</h1><p class="mut" style="margin-top:6px">Target ${E(t.base)}. ${scanOf(t).some(([, s]) => s.branch) ? 'Branch' : 'Branch at the first commit:'} <code>${E(d.branch)}</code></p></div>${B('runbot', ic(I.bot) + 'Open Runbot')}${Bi('drebase', 'Fetch and rebase' + (b ? ` <span class="cnt">${b} new</span>` : ''), '', '', I.rebase, `title="Gets the latest ${E(t.base)} and puts your work on top of it. Changes you have not committed are kept." ${busy ? 'disabled' : ''}`)}${Bi('dedit', 'Open editor', '', '', CODE, `title="Opens this task in ${E(edName())}"`)}${Bi('ddel', '', t.name, 'ic', P.bin, 'title="Delete this task, keep its branch" aria-label="Delete this task, keep its branch"')}</div>
-${working(t.job || S.job)}${conf.map(([r, l]) => `<div class="new"><p><b>${r} has conflicts with ${E(t.bases[r])}.</b><br>${l.map(E).join(', ')}</p>${B('term', 'Solve in terminal', r)}${Bi('dsettled', 'I finished the rebase', r, '', P.check)}${Bi('dabort', 'Cancel the rebase', r, '', P.x)}</div>`).join('')}
+${working(t.job || pageJob())}${conf.map(([r, l]) => `<div class="new"><p><b>${r} has conflicts with ${E(t.bases[r])}.</b><br>${l.map(E).join(', ')}</p>${B('term', 'Solve in terminal', r)}${Bi('dsettled', 'I finished the rebase', r, '', P.check)}${Bi('dabort', 'Cancel the rebase', r, '', P.x)}</div>`).join('')}
 ${conf.length || t.job ? '' : `<div class="new" role="status"><p><b>${E(n[0])}</b><br>${E(n[1])}</p>${tab == n[3] ? '' : Bi('dtab', n[2], n[3], 'p', P.next)}</div>`}
 <div class="repos">${t.trees
     .map(r => {

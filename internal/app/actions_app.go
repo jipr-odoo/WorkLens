@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"worklens/internal/github"
@@ -18,28 +19,34 @@ func (a *App) doApp(action string, q req) (any, error) {
 			return nil, err
 		}
 		q.New.Runbot = rb
-		n := 0
+		n, name := 0, slugify(q.New.Name)
 		for _, repo := range repoNames() {
 			x, err := parsePR(repo, q.New.PRs[repo])
 			if err != nil {
 				return nil, err
 			}
-			n += x
+			if n += x; x > 0 && name == "" {
+				name = "PR " + strconv.Itoa(x)
+			}
 		}
 		if n == 0 {
 			return nil, errors.New("enter at least one PR link or number")
 		}
-		return nil, a.job("", func(step func(string)) error {
+		return nil, a.make(making{Kind: "work", Name: name, Steps: 3, run: func(step func(string)) (string, error) {
 			name, err := a.create(q.New, step)
 			if err != nil {
-				return err
+				return "", err
 			}
-			a.send("created", name)
+			a.made("created", name)
 			if a.ghUser() != "" {
 				_ = a.loadComments(name)
 			}
-			return nil
-		})
+			return name, nil
+		}})
+	case "make-again":
+		return nil, a.makeAgain()
+	case "make-close":
+		a.dropMaking()
 	case "match":
 		return a.match(q.Repo, q.Num)
 	case "quit-asked": // the window shows the question
@@ -55,6 +62,14 @@ func (a *App) doApp(action string, q req) (any, error) {
 		go func() {
 			if a.checkNow(true) == 0 {
 				a.toast("No new code")
+			}
+		}()
+	case "builds-now":
+		go func() {
+			if err := a.checkBuilds("", false); err != nil {
+				a.send("error", err.Error())
+			} else {
+				a.toast("Builds are up to date")
 			}
 		}()
 	case "open-build":
@@ -74,7 +89,7 @@ func (a *App) doApp(action string, q req) (any, error) {
 			}
 		}
 		err = a.st.edit(func(s *State) error {
-			s.Settings.RunbotAPI, s.Settings.RunbotMin, s.Settings.RunbotBel = api, min(120, max(0, q.Num)), q.Value
+			s.Settings.RunbotAPI, s.Settings.RunbotBel = api, q.Value
 			return nil
 		})
 		a.changed()
