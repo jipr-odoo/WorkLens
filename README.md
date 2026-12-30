@@ -1,8 +1,22 @@
-# WorkLens
+<p align="center"><img src="docs/img/hero.svg" alt="WorkLens. Review Odoo PRs and develop Odoo tasks. Claude helps, inside a sandbox. You decide what goes to GitHub." width="100%"></p>
 
-A Linux desktop app to review Odoo pull requests and to develop Odoo tasks. Each review and each task gets its own git worktrees, and Claude works with your existing skills, inside a sandbox.
+<p align="center">
+<a href="#install-on-ubuntu"><img src="docs/img/btn-install.svg" alt="Install" height="42"></a>
+<a href="https://github.com/jipr-odoo/WorkLens/releases/latest"><img src="docs/img/btn-release.svg" alt="Latest release" height="42"></a>
+<a href="#2-reviews"><img src="docs/img/btn-review.svg" alt="Review a PR" height="42"></a>
+<a href="#3-development"><img src="docs/img/btn-task.svg" alt="Develop a task" height="42"></a>
+</p>
 
-**[Latest release](https://github.com/jipr-odoo/WorkLens/releases/latest)** · [What's new in each version](https://github.com/jipr-odoo/WorkLens/releases) · [Install](#install-on-ubuntu) · [Update](#updates)
+<p align="center">
+<a href="#skills"><img src="docs/img/card-skills.svg" alt="Your own skills: Claude reviews and codes the way you do it" width="270"></a>
+<a href="#security"><img src="docs/img/card-sandbox.svg" alt="Safe sandbox: Claude cannot commit, push or read your other files" width="270"></a>
+<a href="#github-access"><img src="docs/img/card-write.svg" alt="You post, you push: WorkLens only reads GitHub" width="270"></a>
+<a href="#points-to-remember"><img src="docs/img/card-tree.svg" alt="A folder for each PR: your own checkouts stay as they are" width="270"></a>
+<a href="#server-and-outputs"><img src="docs/img/card-odoo.svg" alt="Run Odoo with it: a server and a database for every review and task" width="270"></a>
+<a href="#runbot"><img src="docs/img/card-runbot.svg" alt="Runbot in the app: see the builds and get told when one fails" width="270"></a>
+</p>
+
+## See it work
 
 ### Review a PR
 
@@ -12,27 +26,78 @@ A Linux desktop app to review Odoo pull requests and to develop Odoo tasks. Each
 
 ![Develop a task: answer questions, approve the plan, check the changes, commit, answer reviewers](docs/development.gif)
 
-Both recordings use sample data, with stand-ins for GitHub, Claude and Odoo.
+<p align="center"><sub>Both recordings use sample data, with stand-ins for GitHub, Claude and Odoo.</sub></p>
 
-| Part | What is in it |
-| --- | --- |
-| **[1. General](#1-general)** | [Points to remember](#points-to-remember) · [Install](#install-on-ubuntu) · [First setup](#first-setup) · [Chrome extension](#chrome-extension) · [Updates](#updates) · [Skills](#skills) · [Runbot](#runbot) · [Repositories](#repositories) · [Terminals](#terminals) · [Security](#security) · [Tech stack](#tech-stack) · [How it is made](#how-it-is-made) · [Build and test](#build-and-test) · [Problems](#problems) · [License](#license) |
-| **[2. Reviews](#2-reviews)** | [Use it](#review-a-pr) · [The flow](#flow-of-a-review) · [New code from the developer](#when-the-developer-pushes-again) · [Earlier findings](#findings-of-earlier-reviews) · [Rebase](#rebase-a-review) · [Server and outputs](#server-and-outputs) · [Remove](#remove-a-review) |
-| **[3. Development](#3-development)** | [Use it](#work-on-a-task) · [The flow](#flow-of-a-task) · [Branch names](#branch-names) · [Commits](#commits) · [Fetch and rebase](#fetch-and-rebase) · [Tests, self review and server](#tests-self-review-and-server) · [PR comments](#comments-from-reviewers) · [Delete](#delete-a-task) |
+## Find your way
+
+<table>
+<tr>
+<th align="left" width="33%"><a href="#1-general">1. General</a></th>
+<th align="left" width="33%"><a href="#2-reviews">2. Reviews</a></th>
+<th align="left" width="33%"><a href="#3-development">3. Development</a></th>
+</tr>
+<tr>
+<td valign="top">
+
+- [Points to remember](#points-to-remember)
+- [Install](#install-on-ubuntu)
+- [First setup](#first-setup)
+- [Chrome extension](#chrome-extension)
+- [Updates](#updates)
+- [Skills](#skills)
+- [Runbot](#runbot)
+- [Repositories](#repositories)
+- [Terminals](#terminals)
+- [Security](#security)
+- [Tech stack](#tech-stack)
+- [How it is made](#how-it-is-made)
+- [Build and test](#build-and-test)
+- [Problems](#problems)
+- [License](#license)
+
+</td>
+<td valign="top">
+
+- [Use it](#review-a-pr-1)
+- [The flow](#flow-of-a-review)
+- [New code from the developer](#when-the-developer-pushes-again)
+- [Earlier findings](#findings-of-earlier-reviews)
+- [Rebase](#rebase-a-review)
+- [Server and outputs](#server-and-outputs)
+- [Remove](#remove-a-review)
+
+</td>
+<td valign="top">
+
+- [Use it](#work-on-a-task)
+- [The flow](#flow-of-a-task)
+- [Branch names](#branch-names)
+- [Commits](#commits)
+- [Fetch and rebase](#fetch-and-rebase)
+- [Tests, self review and server](#tests-self-review-and-server)
+- [PR comments](#comments-from-reviewers)
+- [Delete](#delete-a-task)
+
+</td>
+</tr>
+</table>
+
+<img src="docs/img/part-general.svg" alt="Set it up once: install, settings, skills and security" width="100%">
 
 # 1. General
 
 ## Points to remember
 
-- **You decide what goes to GitHub.** WorkLens only reads from GitHub. You submit review comments and push branches yourself.
-- **Your own checkouts are not changed.** Every review and task works in its own folder under `~/odoo/worktrees`.
-- **No branch without your permission.** In Development, WorkLens asks before it creates one.
-- **Claude writes code only after you approve the plan**, and it cannot commit or push.
-- **Starting a server or tests runs the code as you**, outside the sandbox. Do that only for code you trust.
-- **Git hooks do not run** on commits made by WorkLens, because code in the checkout could change them. If your repository formats code in a hook, run the formatter yourself.
-- **Load the Chrome extension once on each computer**, and keep Developer mode on.
-- **Do not share `~/.local/share/worklens`.** It has your GitHub token and the extension's key. This project folder has neither.
-- **Deleting is final.** Removing a review or task also removes its databases and files. In Development, a branch with commits stays.
+> [!IMPORTANT]
+> - **You decide what goes to GitHub.** WorkLens only reads from GitHub. You submit review comments and push branches yourself.
+> - **Your own checkouts are not changed.** Every review and task works in its own folder under `~/odoo/worktrees`.
+> - **No branch without your permission.** In Development, WorkLens asks before it creates one.
+> - **Claude writes code only after you approve the plan**, and it cannot commit or push.
+> - **Starting a server or tests runs the code as you**, outside the sandbox. Do that only for code you trust.
+> - **Git hooks do not run** on commits made by WorkLens, because code in the checkout could change them. If your repository formats code in a hook, run the formatter yourself.
+> - **Load the Chrome extension once on each computer**, and keep Developer mode on.
+> - **Do not share `~/.local/share/worklens`.** It has your GitHub token and the extension's key. This project folder has neither.
+> - **Deleting is final.** Removing a review or task also removes its databases and files. In Development, a branch with commits stays.
 
 ## Install on Ubuntu
 
@@ -102,6 +167,9 @@ Run `worklens`, or open WorkLens from the apps menu.
 
 ### Uninstall
 
+<details>
+<summary>Show the steps</summary>
+
 First remove your reviews and tasks in the app. That cleans up their worktrees and branches. Then:
 
 ```bash
@@ -109,6 +177,8 @@ rm ~/.local/bin/worklens ~/.local/share/applications/worklens.desktop
 rm ~/.local/share/icons/hicolor/256x256/apps/worklens.png
 rm -r ~/.local/share/worklens      # settings, results and updated skill copies
 ```
+
+</details>
 
 ## First setup
 
@@ -150,13 +220,21 @@ Do this once on each computer, and once in each Chrome profile you review with. 
 
 ### How the extension works
 
+<details>
+<summary>Show how it works</summary>
+
 1. You press **Fill comments on PR**. WorkLens keeps the comments ready and opens the PR in Chrome.
 2. The extension asks WorkLens at `127.0.0.1:47615` whether there is something for this PR, and sends its key.
 3. It finds each line, opens the comment box and types your text. You check it and submit it.
 
 It runs on GitHub PR pages, talks only to WorkLens on your own computer, and does not use your GitHub token.
 
+</details>
+
 ### If the extension does not work
+
+<details>
+<summary>Show the answers</summary>
 
 | Problem | What to do |
 | --- | --- |
@@ -167,6 +245,8 @@ It runs on GitHub PR pages, talks only to WorkLens on your own computer, and doe
 | You deleted `~/.local/share/worklens` | Start WorkLens, then load the extension again |
 
 Do not share the `chrome-extension` folder from your data folder or put it on GitHub, because it has your key in it. The `extension/` folder in this project has no key.
+
+</details>
 
 ## Updates
 
@@ -183,6 +263,9 @@ Installed before version 1.0.0? Run `git pull` and `./build.sh` in the WorkLens 
 
 ### Make a release
 
+<details>
+<summary>Show the steps</summary>
+
 Change `VERSION`, commit, and push a tag with the same number. The text of the tag is what people see:
 
 ```bash
@@ -192,6 +275,8 @@ git push origin main v1.1.0
 ```
 
 GitHub then makes the release. If it does not, press **Run workflow** under Actions > Release and enter the tag.
+
+</details>
 
 ## Skills
 
@@ -274,6 +359,9 @@ flowchart LR
 
 ### What it changes on your computer
 
+<details>
+<summary>Show the list</summary>
+
 | Where | What |
 | --- | --- |
 | `~/odoo/worktrees/<review or task>/` | The worktrees |
@@ -283,6 +371,8 @@ flowchart LR
 | PostgreSQL | One database per started server, named `review_...` or `dev_...` by default |
 
 WorkLens deletes a database only if it created it. Git frees the space of downloaded commits later, in its own clean up.
+
+</details>
 
 ## Tech stack
 
@@ -303,6 +393,9 @@ WorkLens deletes a database only if it created it. Git frees the space of downlo
 | Saved data | One JSON file | No database needed for the app itself |
 
 ## How it is made
+
+<details>
+<summary>Show the parts</summary>
 
 WorkLens is one Go program. It runs a small web server that only your computer can reach (`127.0.0.1:47615`), and its window shows that page.
 
@@ -354,7 +447,7 @@ worklens/
 │   ├── js/settings/      the Settings page
 │   └── css/, vendor/     styles, and xterm.js with the fonts
 ├── extension/            Chrome extension
-├── docs/                 recordings for this page
+├── docs/                 recordings and pictures for this page
 └── assets/               icon
 ```
 
@@ -376,6 +469,8 @@ Files in `internal/app`, by the start of their name:
 | `update.go` | New versions of WorkLens |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 
+</details>
+
 ## Build and test
 
 ```bash
@@ -388,6 +483,9 @@ The last command prints an address that you can open in Chrome. It keeps its own
 
 ### What has been tested
 
+<details>
+<summary>Show the list</summary>
+
 | Status | Parts |
 | --- | --- |
 | Works | Interface with sample data, copy, paste and right-click in a terminal of the real window, refusing writes to GitHub, deleting a database, checkout and diff of a real PR, removing a review |
@@ -396,7 +494,12 @@ The last command prints an address that you can open in Chrome. It keeps its own
 
 Automatic tests check that nothing except reading can reach GitHub, that WorkLens never pushes, that the sandbox reaches only the listed hosts, and the git actions of a task. Run them with `go test -tags headless ./...` after `./build.sh`.
 
+</details>
+
 ## Problems
+
+<details>
+<summary>Show the answers</summary>
 
 | Message or problem | What to do |
 | --- | --- |
@@ -413,9 +516,13 @@ Automatic tests check that nothing except reading can reach GitHub, that WorkLen
 | **Fetch and rebase** or **Commit** is disabled | Claude is still working. Wait, or stop it in the Terminal tab |
 | The editor does not open | Choose another one under Settings > General, and press **Try it** |
 
+</details>
+
 ## License
 
 [MIT](LICENSE), by Jitendra Prajapat (jipr). The terminal library and the fonts in `frontend/vendor` have their own licenses, which are next to them.
+
+<img src="docs/img/part-reviews.svg" alt="Look closer at a PR: from a link to checked comments" width="100%">
 
 # 2. Reviews
 
@@ -501,6 +608,8 @@ You can delete a database and its filestore in the Server tab, and one or all fi
 ## Remove a review
 
 This deletes everything made for it: worktrees, outputs, findings, Claude conversations and private Git references, and its databases unless you untick them. When a PR is closed or merged, the review shows a message that offers to remove it. WorkLens looks for this when it starts, with **Check now**, and during its regular checks.
+
+<img src="docs/img/part-development.svg" alt="Build it with Claude: from an idea to a green build" width="100%">
 
 # 3. Development
 
@@ -590,3 +699,5 @@ After a change, commit and push it yourself before you send the reply.
 ## Delete a task
 
 This deletes its folders, databases, filestores, files, plan and conversation. WorkLens warns you about changes that are not committed. A branch with commits stays, and you can continue it later with **New task** > **A branch I already have**.
+
+<p align="center"><img src="docs/img/footer.svg" alt="Look closer. Ship better." width="100%"></p>
