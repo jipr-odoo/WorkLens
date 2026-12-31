@@ -59,11 +59,7 @@ func (a *App) doApp(action string, q req) (any, error) {
 		}
 		go func() { time.Sleep(150 * time.Millisecond); a.Quit() }() // after this answer is sent
 	case "check-now":
-		go func() {
-			if a.checkNow(true) == 0 {
-				a.toast("No new code")
-			}
-		}()
+		go a.checkAsked()
 	case "builds-now":
 		go func() {
 			if err := a.checkBuilds("", false); err != nil {

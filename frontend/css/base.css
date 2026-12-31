@@ -2233,3 +2233,106 @@ main > .by1 {
 .mkb .mut {
   overflow-wrap: anywhere;
 }
+
+.spin.sm {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+  vertical-align: -2px;
+}
+button .spin {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+nav button .spin {
+  margin: 0 0 0 5px;
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+button.busy:disabled {
+  opacity: 0.8;
+  cursor: progress;
+}
+.ft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.ft .spin {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+.ft svg {
+  width: 17px;
+  height: 17px;
+}
+.rv {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+}
+.rv:not(.warn) {
+  color: var(--link);
+}
+.rv .spin {
+  margin: 0 !important;
+}
+.rn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  min-height: 24px;
+}
+.rn b {
+  font-weight: 600;
+}
+.rn .mut {
+  font-weight: 400;
+}
+.rn .spin {
+  width: 15px;
+  height: 15px;
+  border-width: 2px;
+}
+.rn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.rn + .find {
+  margin-top: 10px;
+}
+.pane .rn {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.lk {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lk:hover {
+  background: none;
+  text-decoration-thickness: 2px;
+}
+.askd {
+  background: #f5a524 !important;
+}

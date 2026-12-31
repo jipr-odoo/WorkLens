@@ -10,11 +10,13 @@ const outUrl = (w, file) => `/outputs/${encodeURIComponent(w.name)}/${encodeURIC
 
 const tabs = {
   findings(w) {
-    const on = w.claude == 'running';
+    const on = w.claude == 'running' && !w.run && !Object.keys(w.reviewed).length;
+    if (!w.findings.length && w.run && w.run.state != 'done')
+      return `<div class="pane">${runLine(w)}<p class="mut">The findings appear here when it finishes.</p></div>`;
     if (!w.findings.length)
-      return `<div class="pane"><h2>${on ? 'Claude is working on this review' : Object.keys(w.reviewed).length ? 'The review found nothing to report' : 'No findings yet'}</h2><p class="mut" style="margin:6px 0 14px">${on ? 'Findings appear here when it finishes. You can follow it, and answer its questions, in the terminal.' : `Claude opens in the terminal and uses ${w.skills.length ? w.skills.map(s => '/' + E(s)).join(', ') : 'the skills you choose'}.`}</p>${on ? B('claude', 'Show Claude', '', 'p') : B('review', 'Run review', '', 'p')}</div>`;
+      return `<div class="pane">${runLine(w)}<h2>${on ? 'Claude is working on this review' : Object.keys(w.reviewed).length ? 'The review found nothing to report' : 'No findings yet'}</h2><p class="mut" style="margin:6px 0 14px">${on ? 'Findings appear here when it finishes. You can follow it, and answer its questions, in the terminal.' : `Claude opens in the terminal and uses ${w.skills.length ? w.skills.map(s => '/' + E(s)).join(', ') : 'the skills you choose'}.`}</p>${on ? B('claude', 'Show Claude', '', 'p') : B('review', 'Run review', '', 'p')}</div>`;
     const f = F(w);
-    return `<div class="find"><div class="fl">${w.findings
+    return `${runLine(w)}<div class="find"><div class="fl">${w.findings
       .filter(x => !isPast(x))
       .map(x =>
         B(
@@ -27,7 +29,7 @@ const tabs = {
       )
       .join(
         '',
-      )}<div class="row" style="margin-top:8px">${open(w) ? B('fillall', 'Fill comments on PR', '', 'p', 'title="Choose findings and fill their comments on the PR together. You submit them yourself."') : ''}${on ? B('claude', 'Claude is still open') : B('review', 'Run review again')}</div>${w.findings.some(x => !isPast(x)) ? '' : '<p class="mut">Nothing is open. Earlier findings are in the history.</p>'}${pastList(w)}</div>
+      )}<div class="row" style="margin-top:8px">${open(w) ? B('fillall', 'Fill comments on PR', '', 'p', 'title="Choose findings and fill their comments on the PR together. You submit them yourself."') : ''}${againBtn(w)}</div>${w.findings.some(x => !isPast(x)) ? '' : '<p class="mut">Nothing is open. Earlier findings are in the history.</p>'}${pastList(w)}</div>
 ${
   isPast(f)
     ? pastView(w, f) + '</div>'
@@ -51,7 +53,7 @@ ${c.replies.map(r => `<div class="quote reply"><b>${E(r.by)}</b><br>${E(r.body)}
 <div class="row">${c.status == 'changed' ? B('comcheck', 'Let Claude check', '', 'p') : ''}${B('thread', 'Open comment on PR')}${B('mark', c.status == 'fixed' ? 'Mark as still needed' : 'Mark as fixed')}</div></section></div>`;
   },
   skills: w =>
-    `<div class="pane"><div class="row"><h2>Skills used in this review</h2><span class="sp"></span>${B('page', 'Manage skills', 'skills', 'q')}</div>${skillList(w.skills, 'wsk')}<label class="f" style="margin:16px 0 12px" for="extra">Extra instructions for this review (optional)<input type="text" id="extra" placeholder="For example: focus on the refund flow" value="${E(w.extra)}"></label>${B('review', 'Run review', '', 'p', w.skills.length ? '' : 'disabled')}${S.skills.some(k => k.ui) ? `<p class="mut" style="margin-top:12px">Skills that need a running Odoo, such as ${E(S.skills.find(k => k.ui).name)}, start from the Outputs tab.</p>` : ''}</div>`,
+    `<div class="pane"><div class="row"><h2>Skills used in this review</h2><span class="sp"></span>${B('page', 'Manage skills', 'skills', 'q')}</div>${skillList(w.skills, 'wsk')}<label class="f" style="margin:16px 0 12px" for="extra">Extra instructions for this review (optional)<input type="text" id="extra" placeholder="For example: focus on the refund flow" value="${E(w.extra)}"></label>${runBusy(w) ? againBtn(w) : B('review', 'Run review', '', 'p', w.skills.length ? '' : 'disabled')}${S.skills.some(k => k.ui) ? `<p class="mut" style="margin-top:12px">Skills that need a running Odoo, such as ${E(S.skills.find(k => k.ui).name)}, start from the Outputs tab.</p>` : ''}</div>`,
   terminal(w) {
     const k = termKind(w);
     return `<div class="row">${termTabs(w)}${k == 'claude' ? '<span class="shield">Runs in a bwrap sandbox</span>' : ''}<span class="sp"></span>${k == 'claude' ? (w.claude == 'running' ? B('stopclaude', 'Stop Claude') : B('review', w.claude ? 'Start Claude again' : 'Run review', '', 'p')) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !w.claude ? '<p class="mut" style="margin-top:14px">Claude has not been started for this review. It can read the PR code and your skills, but not your SSH keys, GitHub login, databases or other files.</p>' : '<div class="xt" data-keep="term"></div>'}`;

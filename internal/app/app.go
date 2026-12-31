@@ -61,6 +61,9 @@ type App struct {
 	makingJob bool      // the job without a review is that one
 	botAt     time.Time // the last look for all builds
 	botErr    bool
+	polling   int                   // checks on GitHub that go on now
+	botting   int                   // and on Runbot
+	runs      map[string]*reviewRun // the last review by Claude, for each review
 
 	up     *upgrade
 	upErr  string // why the last look for a new version failed
@@ -91,7 +94,7 @@ func New(home, dir string, port int, files Files) (*App, error) {
 	}
 	a := &App{files: files, st: st, dir: dir, home: home, token: randHex(24), port: port, box: filepath.Join(dir, "worklens-box"),
 		terms: &Terms{m: map[string]*Term{}}, gh: github.User{State: "none"}, servers: map[string]*Server{}, updates: map[string]bool{},
-		results: map[string]map[string]string{}, jobs: map[string]string{}, locks: map[string]*sync.Mutex{}, subs: map[chan string]bool{}, fills: map[string]*Fill{}, scans: map[string]map[string]*RepoScan{}, watches: map[string]*watch{}, tracks: map[string]string{}, bots: map[string]*Bot{}, Show: func() {}}
+		results: map[string]map[string]string{}, jobs: map[string]string{}, locks: map[string]*sync.Mutex{}, subs: map[chan string]bool{}, fills: map[string]*Fill{}, scans: map[string]map[string]*RepoScan{}, watches: map[string]*watch{}, tracks: map[string]string{}, bots: map[string]*Bot{}, runs: map[string]*reviewRun{}, Show: func() {}}
 	a.exe, _ = os.Executable()
 	if p, err := filepath.EvalSymlinks(a.exe); err == nil {
 		a.exe = p
@@ -236,6 +239,7 @@ func due(every int, last time.Time, failed bool) bool {
 }
 
 func (a *App) checkNow(asked bool) int {
+	defer a.checking(&a.polling)()
 	l := a.named("poll")
 	l.Lock()
 	defer l.Unlock()

@@ -33,7 +33,7 @@ function draw() {
     opened = [...document.querySelectorAll('#app details[open]')].map(d => d.id).filter(Boolean);
   $('#app').className = full ? 'full' : '';
   $('#app').innerHTML =
-    `${full ? '' : `<header>${logo()}${navs()}${B('page', 'Settings', 'settings', '', cur(U.page == 'settings'))}<span class="sp"></span>${upBtn()}<div class="th" role="group" aria-label="Appearance">${ICONS.map(([v, t, d]) => B('theme', icon(d), v, '', `title="${t}" aria-label="${t}" aria-pressed="${v == S.settings.theme}"`)).join('')}</div></header>`}${U.page == 'work' ? work() : U.page == 'dev' ? devPage() : U.page == 'settings' ? settingsPage() : skillsPage()}<footer>${S.pollError ? `<span class="bad">${E(S.pollError)}</span>` : S.polled > '2000' ? `Checked GitHub for new code ${dayName(new Date(S.polled)) == 'today' ? '' : new Date(S.polled).toLocaleDateString() + ' '}at ${time(S.polled)}` : 'Not checked for new code yet'}${S.settings.pollMin ? '' : '. Checks only when you ask'}${B('checknow', 'Check now', '', 'q')}</footer>`;
+    `${full ? '' : `<header>${logo()}${navs()}${B('page', 'Settings', 'settings', '', cur(U.page == 'settings'))}<span class="sp"></span>${upBtn()}<div class="th" role="group" aria-label="Appearance">${ICONS.map(([v, t, d]) => B('theme', icon(d), v, '', `title="${t}" aria-label="${t}" aria-pressed="${v == S.settings.theme}"`)).join('')}</div></header>`}${U.page == 'work' ? work() : U.page == 'dev' ? devPage() : U.page == 'settings' ? settingsPage() : skillsPage()}<footer>${footSay() || (S.pollError ? `<span class="bad">${E(S.pollError)}</span>` : S.polled > '2000' ? `Checked GitHub for new code ${dayName(new Date(S.polled)) == 'today' ? '' : new Date(S.polled).toLocaleDateString() + ' '}at ${time(S.polled)}` : 'Not checked for new code yet')}${footSay() || S.settings.pollMin ? '' : '. Checks only when you ask'}${S.checking ? '' : B('checknow', 'Check now', '', 'q')}</footer>`;
   if (U.page == 'dev' && Task() && tabNow() == 'terminal') showTerm(Task());
   if (U.page == 'work' && W()) {
     if (U.tab == 'terminal') showTerm(W());
@@ -41,6 +41,7 @@ function draw() {
   }
   if (['work', 'dev'].includes(U.page) && W() && tabNow() == 'server') showTerm(W(), svTerm(W()));
   giveBack(held);
+  seeRun();
   for (const [s, y] of pos) if (y && $('#app ' + s)) $('#app ' + s).scrollTop = y;
   for (const i of opened) if (document.getElementById(i)) document.getElementById(i).open = true;
   if (keep) {
@@ -80,6 +81,6 @@ Object.assign(A, {
     if (p == 'settings' && U.set == 'space') measure();
   },
   checknow() {
-    act('check-now', {}, 'Checking GitHub');
+    act('check-now');
   },
 });

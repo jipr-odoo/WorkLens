@@ -245,6 +245,7 @@ type botUser struct {
 // checkBuilds asks for the branches of tasks and reviews. asked: you pressed
 // Check now, so paused branches are included when you look at them.
 func (a *App) checkBuilds(only string, asked bool) error {
+	defer a.checking(&a.botting)()
 	l := a.named("runbot")
 	l.Lock()
 	defer l.Unlock()

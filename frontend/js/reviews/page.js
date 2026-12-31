@@ -10,7 +10,7 @@ const openPr = (w, small) => {
 };
 
 const TABS = w => [
-  ['findings', `Findings (${open(w)})`],
+  ['findings', runBusy(w) ? `Findings ${spin('sm')}` : runWaits(w) ? 'Findings <i class="on askd" title="Claude waits"></i>' : `Findings (${open(w)})`],
   ['comments', `Earlier comments (${left(w)})`],
   ['skills', `Skills (${w.skills.length})`],
   ['terminal', 'Terminal' + (w.claude == 'running' ? ' ' + dot('Claude is running') : '')],

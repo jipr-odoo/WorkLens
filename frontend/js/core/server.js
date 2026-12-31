@@ -120,6 +120,7 @@ function listen() {
     const d = JSON.parse(m.data);
     if (d.type == 'toast') toast(d.text);
     if (d.type == 'error') toast(UPPER(d.text), true);
+    if (d.type == 'checked') saidNow(+d.text);
     if (d.type == 'oldext') oldExt();
     if (d.type == 'quit') askQuit();
     if (d.type == 'noext') noExt(d.text == 'one');

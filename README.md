@@ -455,7 +455,7 @@ Files in `internal/app`, by the start of their name:
 
 | File | What it does |
 | --- | --- |
-| `app.go`, `making.go`, `run.go`, `store.go` | Running jobs and the timer, the card of a new review or task, starting other programs, saved data |
+| `app.go`, `making.go`, `progress.go`, `run.go`, `store.go` | Running jobs and the timer, the card of a new review or task, what is still going on, starting other programs, saved data |
 | `web.go`, `web_state.go` | Web layer for our own window only, and what the page reads |
 | `actions.go`, `actions_app.go`, `settings.go` | What the buttons do: for a review, and for the whole app |
 | `git.go`, `diff.go`, `repos.go` | Git helpers, diff and the list of repositories, for reviews and tasks |

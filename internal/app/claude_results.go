@@ -198,7 +198,15 @@ func (a *App) takeFindings(name string, b []byte) error {
 		return nil
 	})
 	if err == nil {
-		n := openFindings(fresh)
+		n, now := openFindings(fresh), 0
+		if rv, e := a.st.review(name); e == nil {
+			for _, f := range rv.Findings {
+				if f.Run == len(rv.Runs) && f.Status == "open" {
+					now++
+				}
+			}
+		}
+		a.gotFindings(name, now)
 		msg := fmt.Sprintf("%d open findings", n)
 		if n == 1 {
 			msg = "1 open finding"

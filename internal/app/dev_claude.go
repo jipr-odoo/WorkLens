@@ -59,20 +59,27 @@ func newSession() string {
 // claudeState: "" never started, ended, running (it works), asks (a permission,
 // in the terminal) or waiting for you.
 func (a *App) claudeState(rev *Review) string {
-	t := a.terms.get(rev.Name + "/claude")
+	s := a.talkState(rev.Name)
+	if rev.Dev == nil && s != "" && s != "ended" {
+		return "running"
+	}
+	return s
+}
+
+// talkState is what the open Claude does: running, asks or waiting. It is ended
+// when its terminal closed, and empty when there was none.
+func (a *App) talkState(name string) string {
+	t := a.terms.get(name + "/claude")
 	if t == nil {
 		return ""
 	}
 	if !t.alive() {
 		return "ended"
 	}
-	if rev.Dev == nil {
-		return "running"
-	}
 	t.mu.Lock()
 	quiet := time.Since(t.last)
 	t.mu.Unlock()
-	b, _, _ := a.readOut(rev.Name, stateFile)
+	b, _, _ := a.readOut(name, stateFile)
 	switch s := strings.TrimSpace(string(b)); {
 	case s == "asks":
 		return "asks"
@@ -80,6 +87,12 @@ func (a *App) claudeState(rev *Review) string {
 		return "running"
 	}
 	return "waiting"
+}
+
+// idle tells whether Claude itself said that it is done.
+func (a *App) idle(name string) bool {
+	b, _, _ := a.readOut(name, stateFile)
+	return strings.TrimSpace(string(b)) == "idle"
 }
 
 func (a *App) setClaudeState(name, s string) { _ = a.writeOut(name, stateFile, []byte(s)) }
@@ -94,6 +107,7 @@ type watch struct {
 // when Claude is done.
 func (a *App) watchClaude(rev *Review) {
 	if rev.Dev == nil {
+		a.watchReview(rev.Name)
 		return
 	}
 	now := a.claudeState(rev)
@@ -242,17 +256,11 @@ func (a *App) tell(name, msg string, restart bool, drop ...string) error {
 	if err != nil {
 		return err
 	}
-	mode, state := "default", filepath.Join(a.st.settings().Root, outName, stateFile)
+	mode := "default"
 	if rev.Dev.Approved {
 		mode = "acceptEdits"
 	}
-	on := func(s string) []any {
-		return []any{map[string]any{"hooks": []any{map[string]any{"type": "command", "command": "printf " + s + " > " + quote(state)}}}}
-	}
-	asks := on("asks")
-	asks[0].(map[string]any)["matcher"] = "permission_prompt"
-	hooks, _ := json.Marshal(map[string]any{"hooks": map[string]any{"UserPromptSubmit": on("busy"), "PostToolUse": on("busy"), "Stop": on("idle"), "Notification": asks}})
-	cl := []string{"claude", "--append-system-prompt", ctx, "--permission-mode", mode, "--settings", string(hooks),
+	cl := []string{"claude", "--append-system-prompt", ctx, "--permission-mode", mode, "--settings", a.stateHooks(),
 		"--allowedTools", "Read", "Grep", "Glob", "Skill", "Write(./" + outName + "/**)", "Edit(./" + outName + "/**)",
 		"Bash(git -C * diff *)", "Bash(git -C * log *)", "Bash(git -C * show *)", "Bash(git -C * status *)", "Bash(git -C * grep *)"}
 	if a.hasTalk(rev) {

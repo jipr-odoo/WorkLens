@@ -60,7 +60,7 @@ function botView(branch, heads, opt, own) {
   const bad = known ? botBad(b).length : 0,
     n = known ? botBusy(b) : 0,
     v = x => (!x.done ? ['mut', 'Testing'] : x.ok ? ['ok', 'Passed'] : [x.known ? 'warn' : 'bad', 'Failed']);
-  return `<div class="row"><h2>${!known ? 'No builds yet' : bad ? `${plural(bad, 'build')} failed` : n ? 'Runbot is testing' : 'Builds are done'}</h2><span class="sp"></span>${tog('off', 'Auto check', go, !auto, !auto ? 'Off for all branches in Settings' : opt.off ? 'Paused for this branch' : `Checks this branch ${everyText(set.runbotMin)}`)}${tog('mute', 'Notify', go && set.runbotBell && !opt.mute, !go || !set.runbotBell, !set.runbotBell ? 'Off for all branches in Settings' : !go ? 'Needs Auto check' : opt.mute ? 'Muted for this branch' : 'Tells you when a build fails or all are done')}${Bi('botnow', 'Check now', '', '', I.rebase)}${B('runbot', ic(I.bot) + 'Open Runbot', own ? '' : Object.keys(heads)[0])}${own && bad ? Bi('dbotfix', 'Ask Claude to fix', '', 'p', P.spark, working2(Task()) ? 'disabled' : '') : ''}</div>
+  return `<div class="row"><h2>${!known ? 'No builds yet' : bad ? `${plural(bad, 'build')} failed` : n ? 'Runbot is testing' : 'Builds are done'}</h2><span class="sp"></span>${tog('off', 'Auto check', go, !auto, !auto ? 'Off for all branches in Settings' : opt.off ? 'Paused for this branch' : `Checks this branch ${everyText(set.runbotMin)}`)}${tog('mute', 'Notify', go && set.runbotBell && !opt.mute, !go || !set.runbotBell, !set.runbotBell ? 'Off for all branches in Settings' : !go ? 'Needs Auto check' : opt.mute ? 'Muted for this branch' : 'Tells you when a build fails or all are done')}${checkBtn('botnow', S.botting)}${B('runbot', ic(I.bot) + 'Open Runbot', own ? '' : Object.keys(heads)[0])}${own && bad ? Bi('dbotfix', 'Ask Claude to fix', '', 'p', P.spark, working2(Task()) ? 'disabled' : '') : ''}</div>
 <p class="mut" style="margin:6px 0 8px">Branch <code>${E(branch)}</code>. ${b?.at > '2000' ? `Checked at ${time(b.at)}. ` : ''}${say}</p>${b?.err ? `<p class="bad">${E(b.err)}</p>` : ''}${
     !known
       ? `<p class="mut">${b || auto ? 'Runbot starts when the branch is pushed.' : 'Press Check now to see the builds.'}</p>`
@@ -117,7 +117,7 @@ Object.assign(A, {
     }
   },
   botnow() {
-    act('builds', { review: W().name }, 'Asking Runbot');
+    act('builds', { review: W().name });
   },
   build(v) {
     act('open-build', { num: +v });

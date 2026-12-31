@@ -521,6 +521,7 @@ func (a *App) remove(name string, force, dropDB bool) error {
 			return err
 		}
 	}
+	a.dropRun(name)
 	return a.st.edit(func(s *State) error {
 		s.Reviews = slices.DeleteFunc(s.Reviews, func(r *Review) bool { return r.Name == name })
 		return nil

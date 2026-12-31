@@ -136,7 +136,11 @@ func (a *App) startReview(name string, restart bool) error {
 	if rev.Extra != "" {
 		p = strings.TrimSuffix(p, ".") + ". " + oneLine(rev.Extra)
 	}
-	return a.launch(rev, p, restart, nil, false)
+	if err := a.launch(rev, p, restart, nil, false); err != nil {
+		return err
+	}
+	a.beginRun(name, len(rev.Runs) > 0)
+	return nil
 }
 
 // runSkill starts one skill on the PR without servers.
@@ -164,6 +168,7 @@ func (a *App) launch(rev *Review, prompt string, restart bool, ports []int, ui b
 	if a.openTerm(rev.Name) != nil && !restart {
 		return errRunning
 	}
+	a.dropRun(rev.Name)
 	a.stopClaude(rev.Name)
 	ctx, err := a.context(rev)
 	if err != nil {
@@ -173,7 +178,8 @@ func (a *App) launch(rev *Review, prompt string, restart bool, ports []int, ui b
 		ports = []int{rev.Port}
 	}
 	hosts := slices.Concat(gate.ClaudeHosts, gate.UIHosts)
-	cl := []string{"claude", "--append-system-prompt", ctx,
+	a.setClaudeState(rev.Name, "busy")
+	cl := []string{"claude", "--append-system-prompt", ctx, "--settings", a.stateHooks(),
 		"--allowedTools", "Read", "Grep", "Glob", "Write(./" + outName + "/**)", "Edit(./" + outName + "/**)", "Bash(git -C * diff *)", "Bash(git -C * log *)", "Bash(git -C * show *)",
 		"--", prompt}
 	if err := a.openClaude(rev, cl, hosts, ports, ui); err != nil {

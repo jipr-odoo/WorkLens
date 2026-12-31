@@ -286,6 +286,11 @@ func (a *App) do(action string, q req) (any, error) {
 			return nil, a.runSkill(q.Review, q.Name, q.Restart)
 		}
 		return nil, a.job(q.Review, func(step func(string)) error { return a.skillWithServers(q.Review, q.Name, q.Restart, step) })
+	case "run-seen": // you saw that it is done
+		if r, _ := a.runNow(q.Review); r != nil && r.State == "done" {
+			a.dropRun(q.Review)
+			a.changed()
+		}
 	case "stop-claude":
 		a.stopClaude(q.Review)
 		a.changed()
