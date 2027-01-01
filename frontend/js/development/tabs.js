@@ -120,7 +120,7 @@ const devTabs = {
       any = touched(t).length,
       no = !any || !d.checks.length || working2(t),
       ran = t.loaded && d.checked.length;
-    return `<div class="pane"><div class="row"><h2>${working2(t) && d.checked.length && !t.loaded ? 'Claude is reviewing your changes' : !ran ? 'Review your own code first' : n ? plural(n, 'open finding') : 'No open findings'}</h2><span class="sp"></span>${Bi('dself', ran ? 'Run again' : 'Run self review', '', n ? '' : 'p', P.spark, no ? 'disabled' : '')}</div>
+    return `<div class="pane"><div class="row"><h2>${working2(t) && d.checked.length && !t.loaded ? 'Claude is reviewing your changes' : !ran ? 'Review your own code first' : n ? plural(n, 'open finding') : 'No open findings'}</h2><span class="sp"></span>${runBtn('dself', ran ? 'Run again' : 'Run self review', n ? '' : 'p', no ? 'disabled' : '', P.spark)}</div>
 <p class="mut" style="margin:6px 0 4px">${!any ? 'There are no changes to review yet.' : ran ? 'Checked with ' + d.checked.map(E).join(', ') + '.' : 'Checks all changes of this task, so you can fix problems before a reviewer sees them.'}</p>
 ${t.findings
   .filter(f => f.status == 'open')

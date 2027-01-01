@@ -230,7 +230,8 @@ func (a *App) loadComments(name string) error {
 		}
 		all = append(all, l...)
 	}
-	err = a.st.editReview(name, func(r *Review) error { r.Comments, r.Loaded = all, true; return nil })
+	err = a.st.editReview(name, func(r *Review) error { r.setComments(all); r.Loaded = true; return nil })
+	a.tellNumbers(name)
 	a.changed()
 	return err
 }

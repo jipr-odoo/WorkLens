@@ -2,7 +2,13 @@
 // Findings of earlier reviews that are solved or dismissed.
 
 // the number of a finding never changes
-const fno = (f, c = '') => `<span class="fno ${c}" title="Finding ${f.num}">${f.num}</span>`;
+const fno = f => `<span class="fno" title="Finding ${f.num}">${f.num}</span>`;
+
+// comments have a letter, E for earlier comments and C for those on your own PR, so that nobody mixes them up with findings
+const cno = c => {
+  const n = (W().dev ? 'C' : 'E') + c.num;
+  return `<span class="fno" title="Comment ${n}">${n}</span>`;
+};
 
 const PAST = { solved: ['Solved', 'ok'], gone: ['Not found again', 'warn'], dismissed: ['Dismissed', 'mut'] };
 
@@ -44,7 +50,7 @@ const pastList = w => {
 const pastView = (w, f) => {
   const s = f.solved,
     p = w.prs[f.repo];
-  return `<section><h2 class="fh">${fno(f, 'lg')}${E(f.title)}</h2><p><code>${E(f.path)}:${f.line}</code></p><p class="mut">Found in ${runName(w, f.run)}, in ${f.repo} #${p?.num}${s?.was == 'posted' ? '. You posted it on the PR' : ''}</p>
+  return `<section><h2>${E(f.title)}</h2><p><code>${E(f.path)}:${f.line}</code></p><p class="mut">Found in ${runName(w, f.run)}, in ${f.repo} #${p?.num}${s?.was == 'posted' ? '. You posted it on the PR' : ''}</p>
 <div class="fbox"><p><b class="${pastOf(f)[1]}">${pastOf(f)[0]}</b> ${s ? `<span class="mut">in ${runName(w, s.run)}</span>` : ''}<br>${E(s ? s.text || (f.status == 'gone' ? 'The last review did not report it, so it may be solved.' : 'Claude saw in the code that it is solved.') : 'You dismissed this finding.')}</p></div>
 ${f.code?.length ? `<h3 style="margin-top:14px">${s?.now?.length ? 'Code then' : 'Code'}</h3>${code(f.code)}` : ''}${s?.now?.length ? `<h3>Code now</h3>${code(s.now)}` : ''}
 <h3 style="margin-top:14px">Comment</h3><div class="quote">${E(f.comment)}</div>

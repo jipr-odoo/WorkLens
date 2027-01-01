@@ -25,7 +25,7 @@ const bar = w =>
     .map(t => B('tab', t[1], t[0], '', cur(U.tab == t[0])))
     .join(
       '',
-    )}</nav>${U.full ? openPr(w, 1) + B('runbot', icon(I.bot), '', 'ic', 'title="Open Runbot" aria-label="Open Runbot"') : ''}${U.full && news(w).length ? B('recheck', 'Code updated', '', 'upd', 'title="Fetch the new code and check again"') : ''}${B('full', icon(U.full ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + (U.full ? 'Exit' : 'Full page'), '', '', U.full ? 'title="Exit full page"' : 'title="Hide the details above and use the whole window"')}</div>`;
+    )}</nav>${U.full ? actBar(w, 1) : ''}${U.full && news(w).length ? B('recheck', 'Code updated', '', 'upd', 'title="Fetch the new code and check again"') : ''}${B('full', icon(U.full ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + (U.full ? 'Exit' : 'Full page'), '', '', U.full ? 'title="Exit full page"' : 'title="Hide the details above and use the whole window"')}</div>`;
 
 function closedNote(w) {
   const l = shut(w);
@@ -43,7 +43,7 @@ function work() {
   const n = news(w),
     conf = prs(w).filter(r => w.prs[r].conflict);
   return `<aside>${B('new', 'New review', '', 'p')}<input type="text" id="q" aria-label="Search reviews" placeholder="Search reviews or PR number" value="${E(U.q)}"><div class="list">${list()}</div></aside><main>
-<div class="row hd"><div><h1>${E(w.name)}</h1><p class="mut" style="margin-top:6px">Target ${E(w.base)}. Folder <code>${E(w.dir)}</code></p></div><span class="sp"></span>${openPr(w)}${B('runbot', icon(I.bot) + 'Open Runbot')}${B('fetch', icon(I.fetch) + 'Fetch all')}${B('rebase', icon(I.rebase) + 'Rebase all')}${Bi('dedit', 'Open editor', '', '', CODE, `title="Opens the code of this review in ${E(edName())}"`)}${B('del', icon(P.bin), '', 'ic', 'title="Remove this review" aria-label="Remove this review"')}</div>
+<div class="row hd"><div><h1>${E(w.name)}</h1><p class="mut" style="margin-top:6px">Target ${E(w.base)}. Folder <code>${E(w.dir)}</code></p></div>${actBar(w)}</div>
 ${working(w.job || pageJob())}${closedNote(w)}${conf.map(r => `<div class="new"><p><b>${r} has conflicts with ${E(w.prs[r].base)}.</b><br>${(w.prs[r].conflictIn || []).map(E).join(', ')}</p>${B('term', 'Solve in terminal', r)}${B('settled', 'I finished the rebase', r)}${B('abort', 'Cancel the rebase', r)}</div>`).join('')}${n.length ? `<div class="new" role="status"><p><b>Code updated${Object.keys(w.reviewed).length ? ' after your review' : ''}. Please check again.</b><br>${n.map(r => `${r}: ${newText(w.prs[r])}, seen at ${time(w.prs[r].seenAt)}`).join('. ')}.</p>${B('recheck', 'Fetch and check again', '', 'p')}${B('commits', 'See what changed')}</div>` : ''}
 <div class="repos">${R.map(r => {
     const p = w.prs[r];

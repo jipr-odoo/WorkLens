@@ -2415,27 +2415,13 @@ button.busy:disabled {
   left: 11px;
   top: 10px;
 }
-.fl button.nf[aria-current='true'] .fno,
-.fno.lg {
+.fl button.nf[aria-current='true'] .fno {
   background: var(--teal);
   color: #fff;
 }
 .done .fno {
   background: var(--soft);
   color: var(--mut);
-}
-.fh {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-.fno.lg {
-  min-width: 32px;
-  height: 32px;
-  font:
-    700 16px Inter,
-    sans-serif;
-  flex: none;
 }
 .ov {
   position: relative;
@@ -2603,4 +2589,145 @@ button.busy:disabled {
   margin-top: 6px;
   color: var(--good);
   font-weight: 500;
+}
+
+/* a button with a small menu on its right */
+.split {
+  display: inline-flex;
+}
+.split > button {
+  border-radius: 6px 0 0 6px;
+}
+.split .pill.btn summary {
+  border-radius: 0 6px 6px 0;
+  border-left: 0;
+  padding-inline: 9px;
+  height: 100%;
+}
+.split .pill.btn summary svg:first-child {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.split .pill[open] summary svg:first-child {
+  transform: rotate(180deg);
+}
+.split .menu {
+  left: auto;
+  right: 0;
+}
+.split .menu p {
+  padding: 6px 12px 8px;
+  margin: 0;
+}
+.tkin {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tkin code {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--soft);
+  font-weight: 400;
+}
+.tkin input {
+  flex: 1 1 130px;
+  width: auto;
+}
+/* the buttons stay together: next to the title, or all on the next line */
+.hd .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.more .menu {
+  width: min(330px, 88vw);
+  z-index: 6;
+}
+.more .menu > p {
+  margin: 0;
+  padding: 4px 12px 8px;
+  font-size: 13.5px;
+}
+.ar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  align-items: center;
+}
+.ar > button:first-child {
+  justify-content: flex-start;
+}
+.pin {
+  display: grid;
+  place-items: center;
+  padding: 0 !important;
+  border-color: transparent !important;
+  background: none;
+  color: var(--mut);
+  min-height: 40px;
+}
+.pin svg {
+  margin: 0 !important;
+  width: 19px;
+  height: 19px;
+}
+.pin:hover {
+  background: var(--sel);
+}
+.pin[aria-pressed='true'] {
+  color: var(--link);
+}
+.pin[aria-pressed='true'] svg path {
+  fill: currentColor;
+}
+.ar .sub {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 0 6px 32px;
+}
+.ar .sub button {
+  min-height: 32px;
+  padding: 3px 9px;
+  font-size: 13.5px;
+}
+.bar .acts {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.split.run > button + button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  border-radius: 0 6px 6px 0;
+  border-left: 0;
+}
+.row:has(> [data-a='fillall']) {
+  gap: 6px;
+}
+.row:has(> [data-a='fillall']) button:not([data-a='withnote']) {
+  padding-inline: 8px;
+}
+.split.run > button.p + button.p {
+  border-left: 1px solid #fff6;
+}
+.split.run > button + button svg {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.split > button:focus-visible {
+  z-index: 1;
+}
+.fl button.nf:has(.fno[title^='Comment']) {
+  padding-left: 54px;
 }

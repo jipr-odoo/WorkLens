@@ -16,6 +16,7 @@ func (a *App) forget(name string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	delete(a.scans, name)
+	delete(a.taskIDs, name)
 	delete(a.watches, name)
 	for k := range a.tracks {
 		if strings.HasPrefix(k, name+"/") {
@@ -230,7 +231,7 @@ func (a *App) doDev(action string, q req) (any, error) {
 	case "dev-tests-fix":
 		return nil, a.fixTests(name)
 	case "dev-self":
-		return after(nil, a.selfReview(name))
+		return after(nil, a.selfReview(name, q.Text))
 	case "dev-fix":
 		f, err := rev.finding(q.ID)
 		if err != nil {

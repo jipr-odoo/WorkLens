@@ -98,7 +98,7 @@ func prList(rev *Review) string {
 	return strings.Join(l, " ")
 }
 
-func (a *App) startReview(name string, restart bool) error {
+func (a *App) startReview(name, more string, restart bool) error {
 	rev, err := a.st.review(name)
 	if err != nil {
 		return err
@@ -112,7 +112,7 @@ func (a *App) startReview(name string, restart bool) error {
 		known[s.Name], ui[s.Name] = true, s.UI
 	}
 	start, skip := splitUsed(all, rev.Skills)
-	main, more := "", []string{}
+	main, also := "", []string{}
 	for _, s := range start {
 		switch {
 		case !known[s]:
@@ -121,21 +121,24 @@ func (a *App) startReview(name string, restart bool) error {
 		case main == "":
 			main = s
 		default:
-			more = append(more, "/"+s)
+			also = append(also, "/"+s)
 		}
 	}
 	if main == "" {
 		return errors.New("a UI review skill starts from the Outputs tab. Choose another skill to review the code")
 	}
 	p := "/" + main + " " + prList(rev)
-	if len(more) > 0 {
-		p += ". Then also use " + strings.Join(more, ", ") + " on the same change and combine the findings"
+	if len(also) > 0 {
+		p += ". Then also use " + strings.Join(also, ", ") + " on the same change and combine the findings"
 	}
 	if len(skip) > 0 {
 		p += "." + skipWords(skip)
 	}
 	if rev.Extra != "" {
 		p = strings.TrimSuffix(p, ".") + ". " + oneLine(rev.Extra)
+	}
+	if more = oneLine(more); more != "" { // for this run only
+		p = strings.TrimSuffix(p, ".") + ". " + more
 	}
 	if err := a.launch(rev, p, restart, nil, false); err != nil {
 		return err

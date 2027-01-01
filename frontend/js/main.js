@@ -95,7 +95,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'),
     d = $('.pill[open]');
-  if (d && (!d.contains(e.target) || e.target.closest('.menu button'))) d.open = false;
+  if (d && (!d.contains(e.target) || e.target.closest('.menu button:not(.pin)'))) d.open = false;
   if (b) A[b.dataset.a](b.dataset.v);
 });
 
@@ -174,7 +174,7 @@ document.addEventListener(
     const d = e.target;
     if (!d.matches?.('.pill[open]')) return;
     const m = d.querySelector('.menu'),
-      o = m.getBoundingClientRect().right - innerWidth + 12;
+      o = m.getBoundingClientRect().right - innerWidth + 24;
     if (o > 0) m.style.left = -o + 'px';
   },
   true,

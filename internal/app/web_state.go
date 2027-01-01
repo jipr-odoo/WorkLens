@@ -30,6 +30,7 @@ type view struct {
 	Trees   []string             `json:"trees"`
 	Outs    []OutFile            `json:"outs"`
 	Dir     string               `json:"dir"`
+	TaskID  string               `json:"taskId"`         // in its commit messages
 	Scan    map[string]*RepoScan `json:"scan,omitempty"` // only for tasks
 }
 
@@ -45,6 +46,7 @@ func (a *App) view(x *Review) view {
 	for _, repo := range repoNames() {
 		v.Bases[repo] = x.baseOf(repo)
 	}
+	v.TaskID = a.taskID(x)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	v.Job, v.Scan = a.jobs[x.Name], a.scans[x.Name]

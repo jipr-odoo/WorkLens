@@ -168,6 +168,7 @@ const icon = d =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 const I = {
+  task: '<path d="M8.500 4.500H5.500v16h13v-16h-3"/><rect x="8.500" y="2.500" width="7" height="4" rx="1"/><path d="M8.500 13l2.500 2.500 4.500-5"/>',
   pr: '<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5v9M18 16.5V9a4 4 0 0 0-4-4h-3M13.5 2.5L11 5l2.5 2.5"/>',
   bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13v1.5M15 13v1.5M1.5 12v4M22.5 12v4"/><circle cx="12" cy="3" r="1"/>',
   fetch: '<path d="M12 3v12M7 10.5l5 5 5-5M4 20.5h16"/>',

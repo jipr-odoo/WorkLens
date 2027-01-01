@@ -28,11 +28,10 @@ function devPage() {
     m = mem(t.name),
     tab = devTab(t),
     d = t.dev,
-    b = behind(t),
     busy = working2(t) || t.job,
     conf = Object.entries(d.conflict);
   return `<aside>${Bi('dnew', 'New task', '', 'p', P.plus, S.job ? 'disabled' : '')}<input type="text" id="dq" aria-label="Search tasks" placeholder="Search tasks" value="${E(U.dq || '')}"><div class="list">${devList()}</div></aside><main>
-<div class="row hd"><div><h1>${E(d.title)}</h1><p class="mut" style="margin-top:6px">Target ${E(t.base)}. ${scanOf(t).some(([, s]) => s.branch) ? 'Branch' : 'Branch at the first commit:'} <code>${E(d.branch)}</code></p></div>${B('runbot', ic(I.bot) + 'Open Runbot')}${Bi('drebase', 'Fetch and rebase' + (b ? ` <span class="cnt">${b} new</span>` : ''), '', '', I.rebase, `title="Gets the latest ${E(t.base)} and puts your work on top of it. Changes you have not committed are kept." ${busy ? 'disabled' : ''}`)}${Bi('dedit', 'Open editor', '', '', CODE, `title="Opens this task in ${E(edName())}"`)}${Bi('ddel', '', t.name, 'ic', P.bin, 'title="Delete this task, keep its branch" aria-label="Delete this task, keep its branch"')}</div>
+<div class="row hd"><div><h1>${E(d.title)}</h1><p class="mut" style="margin-top:6px">Target ${E(t.base)}. ${scanOf(t).some(([, s]) => s.branch) ? 'Branch' : 'Branch at the first commit:'} <code>${E(d.branch)}</code></p></div>${actBar(t)}</div>
 ${working(t.job || pageJob())}${conf.map(([r, l]) => `<div class="new"><p><b>${r} has conflicts with ${E(t.bases[r])}.</b><br>${l.map(E).join(', ')}</p>${B('term', 'Solve in terminal', r)}${Bi('dsettled', 'I finished the rebase', r, '', P.check)}${Bi('dabort', 'Cancel the rebase', r, '', P.x)}</div>`).join('')}
 ${conf.length || t.job ? '' : `<div class="new" role="status"><p><b>${E(n[0])}</b><br>${E(n[1])}</p>${tab == n[3] ? '' : Bi('dtab', n[2], n[3], 'p', P.next)}</div>`}
 <div class="repos">${t.trees

@@ -265,8 +265,20 @@ func (a *App) do(action string, q req) (any, error) {
 		})
 	case "check-comments":
 		return nil, a.checkComments(q.Review)
-	case "run-review":
-		return nil, a.startReview(q.Review, q.Restart)
+	case "run-review": // Text: more instructions, for this run only
+		return nil, a.startReview(q.Review, q.Text, q.Restart)
+	case "set-task":
+		t, err := checkTask(q.Text, a.st.settings().TaskURL)
+		if err != nil {
+			return nil, err
+		}
+		return nil, edit(func(r *Review) error { r.Task = t; return nil })
+	case "open-task":
+		r, err := rev()
+		if err != nil {
+			return nil, err
+		}
+		return nil, a.openTask(r)
 	case "out-folder":
 		if _, err := rev(); err != nil {
 			return nil, err

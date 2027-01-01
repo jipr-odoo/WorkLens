@@ -343,7 +343,7 @@ Community, enterprise and upgrade are always there. Add others, such as `odoo/do
 | Stop a program | **Ctrl+C** with nothing selected |
 | All of these with the mouse | Right-click |
 
-Choose a virtual env for new terminals under Settings > General.
+Choose a virtual env for new terminals, and the address of your work tasks for **Open task**, under Settings > General.
 
 To select text while a program such as Claude uses the mouse itself, hold **Shift** and drag.
 
@@ -494,7 +494,7 @@ Files in `internal/app`, by the start of their name:
 | `claude.go`, `claude_start.go`, `claude_sandbox.go`, `claude_results.go` | Start Claude, what it needs before that, its sandbox, and reading what it wrote |
 | `term.go`, `venv.go`, `odoo.go`, `odoo_term.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal |
 | `skills.go`, `skill_new.go`, `skill_uses.go` | Finding, updating and editing skills; new ones written by Claude, and deleting |
-| `github.go`, `runbot.go` | PR details, sign-in and comments, and build results |
+| `github.go`, `runbot.go`, `task_link.go` | PR details, sign-in and comments, build results, and the link of the work task |
 | `update.go`, `update_deb.go` | New versions of WorkLens, from git or as a `.deb` file |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 
@@ -562,7 +562,7 @@ For checking the PRs of other developers.
 1. **Create it:** press **New review** and paste a PR link or number. For a change in several repositories, add each PR.
 2. **Run the review:** Claude opens in the Terminal tab, and its results appear in **Findings**.
 3. **Check earlier comments:** Claude looks at whether they are solved.
-4. **Try it:** start Odoo with the PR in the **Server** tab, read the whole diff in **Files changed**, or press **Open editor** to see the code in your editor.
+4. **Try it:** start Odoo with the PR in the **Server** tab, read the whole diff in **Files changed**, or press **More**, then **Open editor**, to see the code in your editor.
 5. **Send your comments:** press **Fill comments on PR** to choose several, or **Open line on PR** for one. The comments are filled in on GitHub, and you submit them yourself. WorkLens cannot post anything.
 
 Repositories without a PR are checked out at the matching version, so Claude can read the whole code. Upgrade always uses `master`.

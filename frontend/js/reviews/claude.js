@@ -16,6 +16,7 @@ async function claude(action, body = {}) {
     await refresh();
     draw();
   } catch (e) {
+    U.again = body; // also when it starts again
     if (e.message == 'claude-running') askRestart(action);
     else toast(UPPER(e.message), true);
   }
@@ -45,7 +46,7 @@ Object.assign(A, {
   },
   restart(v) {
     A.close();
-    v == 'run-skill' ? runSkill(true) : claude(v, { restart: true });
+    v == 'run-skill' ? runSkill(true) : claude(v, { ...U.again, restart: true });
   },
   stopclaude() {
     onW('stop-claude');

@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -18,6 +19,12 @@ var colourRe = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 func anys(v any) []any { l, _ := v.([]any); return l }
 
 const maxEvery = 999 * 24 * 60 // minutes
+
+// the buttons of a review and of a task that can be next to its title
+var pinnable = map[string][]string{
+	"work": {"pr", "task", "runbot", "fetch", "rebase", "dedit", "del"},
+	"dev":  {"task", "runbot", "drebase", "dedit", "ddel"},
+}
 
 func setSettings(s *Settings, in map[string]any) error {
 	for k, v := range in {
@@ -54,6 +61,26 @@ func setSettings(s *Settings, in map[string]any) error {
 				return errors.New("unknown page")
 			}
 			s.Nav = l
+		case "taskUrl":
+			u, err := checkTaskURL(str)
+			if err != nil {
+				return err
+			}
+			s.TaskURL = u
+		case "pins":
+			m, _ := v.(map[string]any)
+			pins := maps.Clone(s.Pins)
+			if pins == nil {
+				pins = map[string][]string{}
+			}
+			for page, on := range m {
+				all := pinnable[page]
+				if all == nil {
+					return errors.New("unknown page")
+				}
+				pins[page] = slices.DeleteFunc(slices.Clone(all), func(b string) bool { return !slices.Contains(anys(on), any(b)) })
+			}
+			s.Pins = pins
 		case "editor":
 			if str != "other" && !slices.ContainsFunc(editors(), func(e Editor) bool { return e.Cmd == str }) {
 				return errors.New("unknown editor")

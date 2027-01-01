@@ -47,7 +47,7 @@ const runTell = w =>
         ? '<span class="rv warn">Sign in to Claude</span>'
         : '';
 
-const againBtn = w => (runBusy(w) ? `<button class="busy" disabled>${spin()}Reviewing</button>` : runWaits(w) ? '' : B('review', 'Run review again'));
+const againBtn = w => (runBusy(w) ? `<button class="busy" disabled>${spin()}Reviewing</button>` : runWaits(w) ? '' : runBtn('review', 'Run review again'));
 
 // one line in Findings, from Run review until you have seen the result
 const runLine = w => {

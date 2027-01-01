@@ -167,9 +167,11 @@ func (a *App) loadTaskComments(name string, asked bool) error {
 				}
 			}
 		}
-		r.Comments, r.Dev.PRs, r.Dev.PRAt = all, prs, time.Now()
+		r.setComments(all)
+		r.Dev.PRs, r.Dev.PRAt = prs, time.Now()
 		return nil
 	})
+	a.tellNumbers(name)
 	if err == nil && len(fresh) > 0 && !asked {
 		a.notify("New comment on your PR: "+rev.Dev.Title, "From "+strings.Join(fresh, ", ")+". See it in the PR comments tab.", name, "pr")
 	}
