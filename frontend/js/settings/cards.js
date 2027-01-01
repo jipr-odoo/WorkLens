@@ -59,10 +59,11 @@ const SETS = () => {
       'general',
       'General',
       P.gear,
-      'Editor and virtual env',
+      'Editor, virtual env and work tasks',
       [
         ['Editor', 'vs code vscode codium sublime cursor pycharm zed open command', setEditor()],
         ['Virtual env for terminals', 'venv virtualenv python activate deactivate terminal shell', setVenv()],
+        ['Work task', 'odoo project link url address base task id number open', setTask()],
       ],
     ],
     [

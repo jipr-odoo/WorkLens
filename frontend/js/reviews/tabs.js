@@ -14,7 +14,7 @@ const tabs = {
     if (!w.findings.length && w.run && w.run.state != 'done')
       return `<div class="pane">${runLine(w)}<p class="mut">The findings appear here when it finishes.</p></div>`;
     if (!w.findings.length)
-      return `<div class="pane">${runLine(w)}<h2>${on ? 'Claude is working on this review' : Object.keys(w.reviewed).length ? 'The review found nothing to report' : 'No findings yet'}</h2><p class="mut" style="margin:6px 0 14px">${on ? 'Findings appear here when it finishes. You can follow it, and answer its questions, in the terminal.' : `Claude opens in the terminal and uses ${w.skills.length ? w.skills.map(s => '/' + E(s)).join(', ') : 'the skills you choose'}.`}</p>${on ? B('claude', 'Show Claude', '', 'p') : B('review', 'Run review', '', 'p')}</div>`;
+      return `<div class="pane">${runLine(w)}<h2>${on ? 'Claude is working on this review' : Object.keys(w.reviewed).length ? 'The review found nothing to report' : 'No findings yet'}</h2><p class="mut" style="margin:6px 0 14px">${on ? 'Findings appear here when it finishes. You can follow it, and answer its questions, in the terminal.' : `Claude opens in the terminal and uses ${w.skills.length ? w.skills.map(s => '/' + E(s)).join(', ') : 'the skills you choose'}.`}</p>${on ? B('claude', 'Show Claude', '', 'p') : runBtn('review', 'Run review', 'p')}</div>`;
     const f = F(w);
     return `${runLine(w)}<div class="find"><div class="fl">${w.findings
       .filter(x => !isPast(x))
@@ -33,7 +33,7 @@ const tabs = {
 ${
   isPast(f)
     ? pastView(w, f) + '</div>'
-    : `<section><h2 class="fh">${fno(f, 'lg')}${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
+    : `<section><h2>${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
 ${findBox(w, f)}
 ${f.code?.length && !U.eye ? code(f.code) : ''}
 ${commentBox(w, f)}
@@ -45,7 +45,7 @@ ${commentBox(w, f)}
       return `<div class="pane"><h2>${w.loaded ? 'No earlier comments on these PRs' : 'Earlier comments are not loaded yet'}</h2><p class="mut" style="margin:6px 0 14px">${S.gh.state == 'ok' ? 'Review comments already on the PRs appear here.' : S.gh.state == 'wait' ? 'GitHub cannot be reached right now. Your token is saved, and WorkLens keeps trying by itself.' : 'Connect GitHub first to read the comments on the PRs.'}</p>${S.gh.state == 'wait' ? '' : S.gh.state == 'ok' ? B('comload', 'Load comments from GitHub', '', 'p') : B('page', 'Connect GitHub', 'settings', 'p')}</div>`;
     const c = C(w),
       n = w.comments.filter(c => c.status == 'changed').length;
-    return `<div class="find"><div class="fl">${w.comments.map(x => B('c', `<b class="${ST[x.status][1]}">${ST[x.status][0]}</b> <span class="mut">${x.repo}</span><br>${E(first(x.body))}`, x.id, '', cur(x == c))).join('')}<div class="row" style="margin-top:8px">${B('comload', 'Reload')}${n ? B('comcheck', `Let Claude check ${n}`, '', 'p') : ''}</div></div>
+    return `<div class="find"><div class="fl">${w.comments.map(x => B('c', `${cno(x)}<b class="${ST[x.status][1]}">${ST[x.status][0]}</b> <span class="mut">${x.repo}</span><br>${E(first(x.body))}`, x.id, 'nf', cur(x == c))).join('')}<div class="row" style="margin-top:8px">${B('comload', 'Reload')}${n ? B('comcheck', `Let Claude check ${n}`, '', 'p') : ''}</div></div>
 <section><h2>${E(c.mine ? 'Your comment' : 'Comment by ' + c.by)}</h2><p><code>${E(c.path)}:${c.line}</code></p><p class="mut">On ${c.repo} #${w.prs[c.repo]?.num}. On GitHub: ${c.resolved ? 'resolved' : 'not resolved'}.</p><div class="quote">${E(c.body)}</div>
 ${c.replies.map(r => `<div class="quote reply"><b>${E(r.by)}</b><br>${E(r.body)}</div>`).join('')}
 <h3 class="${ST[c.status][1]}">${ST[c.status][0]}</h3><p>${c.status == 'changed' ? 'New code touched this part after the comment. Let Claude check if it is fixed, or decide yourself.' : E(c.why)}</p>
@@ -53,10 +53,10 @@ ${c.replies.map(r => `<div class="quote reply"><b>${E(r.by)}</b><br>${E(r.body)}
 <div class="row">${c.status == 'changed' ? B('comcheck', 'Let Claude check', '', 'p') : ''}${B('thread', 'Open comment on PR')}${B('mark', c.status == 'fixed' ? 'Mark as still needed' : 'Mark as fixed')}</div></section></div>`;
   },
   skills: w =>
-    `<div class="pane"><div class="row"><h2>Skills used in this review</h2><span class="sp"></span>${B('page', 'Manage skills', 'skills', 'q')}</div>${skillList(w.skills, 'wsk')}<label class="f" style="margin:16px 0 12px" for="extra">Extra instructions for this review (optional)<input type="text" id="extra" placeholder="For example: focus on the refund flow" value="${E(w.extra)}"></label>${runBusy(w) ? againBtn(w) : B('review', 'Run review', '', 'p', w.skills.length ? '' : 'disabled')}${S.skills.some(k => k.ui) ? `<p class="mut" style="margin-top:12px">Skills that need a running Odoo, such as ${E(S.skills.find(k => k.ui).name)}, start from the Outputs tab.</p>` : ''}</div>`,
+    `<div class="pane"><div class="row"><h2>Skills used in this review</h2><span class="sp"></span>${B('page', 'Manage skills', 'skills', 'q')}</div>${skillList(w.skills, 'wsk')}<label class="f" style="margin:16px 0 12px" for="extra">Extra instructions for this review (optional)<input type="text" id="extra" placeholder="For example: focus on the refund flow" value="${E(w.extra)}"></label>${runBusy(w) ? againBtn(w) : runBtn('review', 'Run review', 'p', w.skills.length ? '' : 'disabled')}${S.skills.some(k => k.ui) ? `<p class="mut" style="margin-top:12px">Skills that need a running Odoo, such as ${E(S.skills.find(k => k.ui).name)}, start from the Outputs tab.</p>` : ''}</div>`,
   terminal(w) {
     const k = termKind(w);
-    return `<div class="row">${termTabs(w)}${k == 'claude' ? shieldTag(w, '<span class="shield">Runs in a bwrap sandbox</span>') : ''}<span class="sp"></span>${k == 'claude' ? (w.claude == 'running' ? B('stopclaude', w.login ? 'Cancel' : 'Stop Claude') : B('review', w.claude ? 'Start Claude again' : 'Run review', '', 'p')) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !w.claude ? '<p class="mut" style="margin-top:14px">Claude has not been started for this review. It can read the PR code and your skills, but not your SSH keys, GitHub login, databases or other files.</p>' : loginLine(w) + '<div class="xt" data-keep="term"></div>'}`;
+    return `<div class="row">${termTabs(w)}${k == 'claude' ? shieldTag(w, '<span class="shield">Runs in a bwrap sandbox</span>') : ''}<span class="sp"></span>${k == 'claude' ? (w.claude == 'running' ? B('stopclaude', w.login ? 'Cancel' : 'Stop Claude') : runBtn('review', w.claude ? 'Start Claude again' : 'Run review', 'p')) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !w.claude ? '<p class="mut" style="margin-top:14px">Claude has not been started for this review. It can read the PR code and your skills, but not your SSH keys, GitHub login, databases or other files.</p>' : loginLine(w) + '<div class="xt" data-keep="term"></div>'}`;
   },
   server: w => serverTab(w),
   outs(w) {

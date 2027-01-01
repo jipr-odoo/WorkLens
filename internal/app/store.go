@@ -67,6 +67,7 @@ type Finding struct {
 
 type Comment struct {
 	ID       string `json:"id"`
+	Num      int    `json:"num"`
 	Repo     string `json:"repo"`
 	Path     string `json:"path"`
 	Line     int    `json:"line"`
@@ -102,7 +103,9 @@ type Review struct {
 	Extra       string            `json:"extra"`
 	Runbot      string            `json:"runbot"`
 	Findings    []*Finding        `json:"findings"`
-	LastNum     int               `json:"lastNum"` // the highest number a finding had
+	LastNum     int               `json:"lastNum"`  // the highest number a finding had
+	LastNote    int               `json:"lastNote"` // and a comment
+	Task        string            `json:"task"`     // its work task when you typed it: a number or a whole link
 	Comments    []*Comment        `json:"comments"`
 	Loaded      bool              `json:"loaded"` // comments were loaded at least once
 	Runs        []Run             `json:"runs"`
@@ -136,19 +139,21 @@ type Settings struct {
 	HasPhoto bool   `json:"hasPhoto"`
 	Repos    []Repo `json:"repos"` // added next to community, enterprise and upgrade
 
-	Set2      bool     `json:"set2"` // the settings below got their first values
-	Nav       []string `json:"nav"`  // order of the pages in the top bar
-	Editor    string   `json:"editor"`
-	EditorCmd string   `json:"editorCmd"`
-	Ending    string   `json:"ending"`    // added to suggested branch names
-	RunbotAPI string   `json:"runbotApi"` // empty: off
-	RunbotMin int      `json:"runbotMin"` // 0: only when asked
-	RunbotBel bool     `json:"runbotBell"`
-	Checks    []string `json:"checks"`  // the default skills for a self review
-	Coding    []string `json:"coding"`  // for coding
-	Reviews   []string `json:"reviews"` // and for a review
-	Set3      bool     `json:"set3"`    // see addUsed
-	NoBox     bool     `json:"noBox"`   // run Claude without its sandbox where that does not work
+	Set2      bool                `json:"set2"` // the settings below got their first values
+	Nav       []string            `json:"nav"`  // order of the pages in the top bar
+	Editor    string              `json:"editor"`
+	EditorCmd string              `json:"editorCmd"`
+	Ending    string              `json:"ending"`    // added to suggested branch names
+	RunbotAPI string              `json:"runbotApi"` // empty: off
+	RunbotMin int                 `json:"runbotMin"` // 0: only when asked
+	RunbotBel bool                `json:"runbotBell"`
+	Checks    []string            `json:"checks"`  // the default skills for a self review
+	Coding    []string            `json:"coding"`  // for coding
+	Reviews   []string            `json:"reviews"` // and for a review
+	Set3      bool                `json:"set3"`    // see addUsed
+	TaskURL   string              `json:"taskUrl"` // the number of a work task comes after it; empty: ask
+	Pins      map[string][]string `json:"pins"`    // buttons next to the title, for work and dev; nil: the usual ones
+	NoBox     bool                `json:"noBox"`   // run Claude without its sandbox where that does not work
 }
 
 type State struct {
@@ -236,7 +241,7 @@ func (r *Review) fill() {
 	}
 }
 
-// number gives findings without a number the next free one.
+// number gives findings and comments without a number the next free one.
 func (r *Review) number() {
 	for _, f := range r.Findings {
 		r.LastNum = max(r.LastNum, f.Num)
@@ -247,6 +252,28 @@ func (r *Review) number() {
 			f.Num = r.LastNum
 		}
 	}
+	for _, c := range r.Comments {
+		r.LastNote = max(r.LastNote, c.Num)
+	}
+	for _, c := range r.Comments {
+		if c.Num == 0 {
+			r.LastNote++
+			c.Num = r.LastNote
+		}
+	}
+}
+
+// setComments takes the comments that are on GitHub now. Those you had keep their number.
+func (r *Review) setComments(l []*Comment) {
+	for _, c := range l {
+		for _, o := range r.Comments {
+			if o.ID == c.ID {
+				c.Num = o.Num
+			}
+		}
+	}
+	r.Comments = l
+	r.number()
 }
 
 // save writes the state atomically. The caller holds mu (or is the only user).

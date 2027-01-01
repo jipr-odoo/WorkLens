@@ -402,7 +402,7 @@ func (a *App) takeOwnFindings(rev *Review, b []byte) error {
 	return err
 }
 
-func (a *App) selfReview(name string) error {
+func (a *App) selfReview(name, more string) error {
 	rev, err := a.st.review(name)
 	if err != nil {
 		return err
@@ -414,6 +414,9 @@ func (a *App) selfReview(name string) error {
 	}
 	msg := "Review the changes of this task, committed and not committed, before a colleague sees them. Do not change code now. Look at them in every repository with the git diff commands from your instructions, and read new files that git does not list there yet: git -C <repository> status shows them." +
 		skillWords(start) + skipWords(skip) + " There is no PR yet: where a skill wants one, use this change instead.\nWrite ./" + outName + `/findings.json with the Write tool: a JSON array, [] when there is nothing to report, of {"repo": "` + strings.Join(a.trees(name), "|") + `", "path": "path inside the repository", "line": 142, "severity": "Blocking|Should fix|Minor", "title": "one short sentence", "comment": "what is wrong and how to fix it, in simple words", "skill": "skill that found it"}`
+	if more = strings.TrimSpace(more); more != "" {
+		msg += "\nThe developer adds for this review: " + more
+	}
 	if err := a.tell(name, msg, false, "findings.json"); err != nil {
 		return err
 	}

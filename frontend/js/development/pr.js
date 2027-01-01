@@ -57,9 +57,9 @@ function notesTab(t) {
     .map(x =>
       B(
         'note',
-        `<b class="${noteState(x)[1]}">${noteState(x)[0]}</b> <span class="mut">${E(x.by)}, ${x.repo}</span><br>${E(first(x.body))}`,
+        `${cno(x)}<b class="${noteState(x)[1]}">${noteState(x)[0]}</b> <span class="mut">${E(x.by)}, ${x.repo}</span><br>${E(first(x.body))}`,
         x.id,
-        x.status == 'open' ? '' : 'done',
+        x.status == 'open' ? 'nf' : 'nf done',
         cur(x == c),
       ),
     )
