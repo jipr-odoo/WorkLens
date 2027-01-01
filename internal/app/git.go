@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 )
 
 // Git as reviews and tasks use it. Downloads go to private refs, so your own
@@ -44,18 +43,6 @@ func (a *App) fetch(repo, url string, refs ...string) error {
 
 func (a *App) fetchBase(repo, b string) error {
 	return a.fetch(repo, sshURL(repo), "+refs/heads/"+b+":"+baseRef(b))
-}
-
-// lsRemote asks a repository on GitHub which commits these refs are at.
-func lsRemote(url string, refs []string) (map[string]string, error) {
-	out, err := gitFor(time.Minute, "", append([]string{"ls-remote", url}, refs...)...)
-	at := map[string]string{}
-	for _, l := range strings.Split(out, "\n") {
-		if f := strings.Fields(l); len(f) == 2 && shaRe.MatchString(f[0]) {
-			at[f[1]] = f[0]
-		}
-	}
-	return at, err
 }
 
 // branchOf is the branch a folder is on, or "" when it is on none.

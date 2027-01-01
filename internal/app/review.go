@@ -560,7 +560,7 @@ func (a *App) poll() (found int, err error) {
 		}
 		at, err := lsRemote(sshURL(repo), refs)
 		if err != nil {
-			return fmt.Errorf("could not check %s on GitHub: %w", repo, err)
+			return during(err, "could not check %s on GitHub", repo)
 		}
 		mu.Lock()
 		defer mu.Unlock()
@@ -577,7 +577,7 @@ func (a *App) poll() (found int, err error) {
 				continue
 			}
 			if err := a.fetchBase(repo, b); err != nil {
-				return fmt.Errorf("could not get the latest %s of %s: %w", b, repo, err)
+				return during(err, "could not get the latest %s of %s", b, repo)
 			}
 		}
 		return nil
