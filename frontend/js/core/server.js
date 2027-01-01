@@ -8,7 +8,7 @@ const toast = (t, err) => {
   e.textContent = t;
   e.className = err ? 'err' : '';
   const d = $('#dlg');
-  (d.open ? d : document.body).append(e);
+  (d.open ? fullPart() || d : document.body).append(e);
   clearTimeout(tt);
   tt = setTimeout(
     () => {

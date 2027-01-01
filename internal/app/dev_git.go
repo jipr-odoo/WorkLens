@@ -707,7 +707,7 @@ func (a *App) pollDev() error {
 	err := each(repos, func(repo string) error {
 		for b := range bases[repo] {
 			if err := a.fetchBase(repo, b); err != nil {
-				return fmt.Errorf("could not check %s on GitHub: %w", repo, err)
+				return during(err, "could not check %s on GitHub", repo)
 			}
 		}
 		if len(branches[repo]) == 0 {
@@ -720,7 +720,7 @@ func (a *App) pollDev() error {
 		}
 		at, err := lsRemote(cloneURL(slug), refs)
 		if err != nil {
-			return fmt.Errorf("could not check your branches in %s: %w", slug, err)
+			return during(err, "could not check your branches in %s", slug)
 		}
 		for _, b := range branches[repo] {
 			for _, name := range by[repo+" "+b] {

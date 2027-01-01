@@ -20,6 +20,30 @@ const outTile = (w, f) => {
   return `<div class="oc">${B('out', pic + `<span>${E(f.name)}</span>`, f.name)}${f.kind ? `<button class="occ" data-a="outcopy" data-v="${E(f.name)}" title="${copyName(f)}" aria-label="${copyName(f)}: ${E(f.name)}">${icon(P.copy)}</button>` : ''}</div>`;
 };
 
+const outFull = () => $('#dlg').open && $('#dlg').classList.contains('fs');
+
+const fullSay = () => {
+  const b = $('#dlg .ofs'),
+    on = outFull();
+  if (!b) return;
+  b.innerHTML = icon(on ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>');
+  b.title = on ? 'Leave full screen (Esc)' : 'Full screen (F)';
+  b.ariaLabel = on ? 'Leave full screen' : 'Full screen';
+};
+
+// only what is inside the full screen part can be seen then
+const fullPart = () => document.fullscreenElement?.matches('#dlg .db') && document.fullscreenElement;
+
+const setFull = on => {
+  $('#dlg').classList.toggle('fs', on);
+  fullSay();
+  if (on)
+    $('#dlg .db')
+      .requestFullscreen?.()
+      .catch(() => {}); // without it, the output fills the window
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+};
+
 const outDlg = async () => {
   const w = W(),
     l = w.outs,
@@ -45,16 +69,25 @@ const outDlg = async () => {
     } catch (e) {
       return toast(e.message, true);
     }
-  dlg(
-    `<h2>${E(f.name)}</h2><div class="ov" data-out="${E(f.name)}">${side(-1, 'Previous output', '<path d="M15 5l-7 7 7 7"/>')}${big}${side(1, 'Next output', '<path d="M9 5l7 7-7 7"/>')}</div><div class="row">${f.kind ? Bi('outcopy', copyName(f), f.name, 'p', P.copy) : ''}${B('outfolder', 'Show the folder')}${B('outdel', 'Delete file', f.name)}<span class="sp"></span><span class="mut">${i + 1} of ${l.length}</span></div>`,
-    true,
-  );
+  const inside = `${side(-1, 'Previous output', '<path d="M15 5l-7 7 7 7"/>')}${big}${side(1, 'Next output', '<path d="M9 5l7 7-7 7"/>')}${f.kind == 'image' || f.kind == 'video' || outFull() ? `<button class="ofs" data-a="outfull"></button>` : ''}<span class="ofn">${E(f.name)}, ${i + 1} of ${l.length}</span>`,
+    row = `${f.kind ? Bi('outcopy', copyName(f), f.name, 'p', P.copy) : ''}${B('outfolder', 'Show the folder')}${B('outdel', 'Delete file', f.name)}<span class="sp"></span><span class="mut">${i + 1} of ${l.length}</span>`;
+  if (outFull()) {
+    // in place, so the screen stays full
+    $('#dt').textContent = f.name;
+    $('#dlg .ov').dataset.out = f.name;
+    $('#dlg .ov').innerHTML = inside;
+    $('#dlg .df .row').innerHTML = row;
+  } else dlg(`<h2>${E(f.name)}</h2><div class="ov" data-out="${E(f.name)}">${inside}</div><div class="row">${row}</div>`, true);
+  fullSay();
 };
 
 Object.assign(A, {
   out(v) {
     outAt = v;
     return outDlg();
+  },
+  outfull() {
+    setFull(!outFull());
   },
   async outnext(v) {
     const l = W().outs,
@@ -78,10 +111,22 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (!$('#dlg').open || !$('#dlg .ov') || e.target.matches('input,textarea,video')) return;
-  if (e.key == 'ArrowRight') A.outnext(1);
+  if (e.key == 'f' && !e.ctrlKey && !e.altKey && $('#dlg .ofs')) A.outfull();
+  else if (e.key == 'ArrowRight') A.outnext(1);
   else if (e.key == 'ArrowLeft') A.outnext(-1);
   else if (e.ctrlKey && e.key == 'c' && !String(getSelection())) A.outcopy(outAt);
 });
+
+// Esc leaves only the full screen, and the next one closes the popup
+$('#dlg').addEventListener('keydown', e => {
+  if (e.key != 'Escape' || !outFull() || $('#omenu')) return;
+  e.preventDefault();
+  setFull(false);
+});
+
+document.addEventListener('fullscreenchange', () => document.fullscreenElement || (outFull() && setFull(false)));
+
+$('#dlg').addEventListener('close', () => document.fullscreenElement && document.exitFullscreen().catch(() => {}));
 
 // the right click copies the picture or video itself, not its address
 document.addEventListener('contextmenu', e => {
@@ -91,7 +136,7 @@ document.addEventListener('contextmenu', e => {
   if (!f?.kind || f.kind == 'text') return;
   e.preventDefault();
   const d = $('#dlg').open && $('#dlg');
-  (d || document.body).insertAdjacentHTML(
+  (fullPart() || d || document.body).insertAdjacentHTML(
     'beforeend',
     `<div id="omenu">${Bi('outcopy', copyName(f), n, 'q', P.copy)}${B('outfolder', 'Show the folder', '', 'q')}</div>`,
   );
