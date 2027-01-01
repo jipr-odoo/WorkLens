@@ -285,7 +285,6 @@ const DO = {
   fshow: P.play,
   fshowok: P.play,
   fstop: P.stop,
-  fcopy: P.copy,
   fsend: P.spark,
   fask: P.spark,
   fdrop: P.x,
@@ -316,7 +315,6 @@ const DO = {
   rblink: P.link,
   ghlogin: P.key,
   ghsave: P.key,
-  ghopen: P.out,
   ghtest: P.check,
   ghcancel: P.unplug,
 };

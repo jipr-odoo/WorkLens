@@ -41,6 +41,7 @@ type PR struct {
 
 type Finding struct {
 	ID        string `json:"id"`
+	Num       int    `json:"num"` // what you call it, never used twice in a review
 	Repo      string `json:"repo"`
 	Path      string `json:"path"`
 	Line      int    `json:"line"`
@@ -101,6 +102,7 @@ type Review struct {
 	Extra       string            `json:"extra"`
 	Runbot      string            `json:"runbot"`
 	Findings    []*Finding        `json:"findings"`
+	LastNum     int               `json:"lastNum"` // the highest number a finding had
 	Comments    []*Comment        `json:"comments"`
 	Loaded      bool              `json:"loaded"` // comments were loaded at least once
 	Runs        []Run             `json:"runs"`
@@ -146,6 +148,7 @@ type Settings struct {
 	Coding    []string `json:"coding"`  // for coding
 	Reviews   []string `json:"reviews"` // and for a review
 	Set3      bool     `json:"set3"`    // see addUsed
+	NoBox     bool     `json:"noBox"`   // run Claude without its sandbox where that does not work
 }
 
 type State struct {
@@ -227,8 +230,22 @@ func (r *Review) fill() {
 	for _, f := range r.Findings {
 		f.Run = max(1, f.Run)
 	}
+	r.number()
 	if r.Dev != nil {
 		r.Dev.fill()
+	}
+}
+
+// number gives findings without a number the next free one.
+func (r *Review) number() {
+	for _, f := range r.Findings {
+		r.LastNum = max(r.LastNum, f.Num)
+	}
+	for _, f := range r.Findings {
+		if f.Num == 0 {
+			r.LastNum++
+			f.Num = r.LastNum
+		}
 	}
 }
 

@@ -75,5 +75,5 @@ func (a *App) checkClosed(now bool) error {
 }
 
 func (a *App) tellClosed(name, repo string, num int) {
-	a.notify("PR closed: "+name, fmt.Sprintf("%s #%d is closed on GitHub. You can remove this review to free the space.", repo, num))
+	a.notify("PR closed: "+name, fmt.Sprintf("%s #%d is closed on GitHub. You can remove this review to free the space.", repo, num), name, "")
 }

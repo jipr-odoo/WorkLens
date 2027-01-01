@@ -28,10 +28,13 @@ type Term struct {
 	views  map[chan []byte]bool
 	done   chan struct{}
 	exited bool
-	last   time.Time // of the last output
-	sent   int64     // all output so far
-	stop   time.Time // of the last Ctrl+C or Ctrl+\ you pressed
-	head   string    // for Claude: what was checked out when it started
+	last   time.Time           // of the last output
+	sent   int64               // all output so far
+	stop   time.Time           // of the last Ctrl+C or Ctrl+\ you pressed
+	head   string              // for Claude: what was checked out when it started
+	login  bool                // it is Claude's sign in
+	bare   bool                // Claude runs without its sandbox
+	words  func(string) string // changes the messages for a Claude outside the sandbox
 }
 
 type Terms struct {

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Ubuntu 24.04 and newer block the sandbox that Claude runs in, until this rule
+# of the apparmor-profiles package is on.
+set -e
+rule=bwrap-userns-restrict
+from=/usr/share/apparmor/extra-profiles/$rule
+to=/etc/apparmor.d/$rule
+if [ "$1" = configure ] && [ -f "$from" ] && [ ! -e "$to" ] && [ ! -L "$to" ]; then
+  ln -s "$from" "$to"
+  mkdir -p /var/lib/worklens
+  touch /var/lib/worklens/apparmor-rule # so that removing WorkLens takes it away again
+  if command -v apparmor_parser >/dev/null && [ -d /sys/kernel/security/apparmor ]; then
+    apparmor_parser -r "$to" || echo "WorkLens: the sandbox rule starts after the next restart of the computer"
+  fi
+fi
+exit 0

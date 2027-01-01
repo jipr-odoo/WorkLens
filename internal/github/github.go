@@ -9,7 +9,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 )
@@ -171,14 +170,4 @@ func Who(t string) (User, error) {
 		}
 	}
 	return g, nil
-}
-
-// TokenPage is GitHub's page for a new token, with the form already filled in.
-func TokenPage(private bool) string {
-	q := url.Values{"name": {"WorkLens read only"}, "description": {"Lets WorkLens read pull requests. No write access."}, "expires_in": {"90"}}
-	if private {
-		q.Set("target_name", "odoo")
-		q.Set("pull_requests", "read")
-	}
-	return "https://github.com/settings/personal-access-tokens/new?" + q.Encode()
 }

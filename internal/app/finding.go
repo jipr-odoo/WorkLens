@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -47,6 +47,9 @@ var proofResults = []string{"Confirmed", "Different", "Not reproduced", "Could n
 // has this code, otherwise to a new one.
 func (a *App) sayTo(rev *Review, msg string) error {
 	if t := a.openTerm(rev.Name); t != nil {
+		if t.signingIn() {
+			return errSignIn
+		}
 		t.mu.Lock()
 		same := t.head == heads(rev)
 		t.mu.Unlock()
@@ -65,7 +68,7 @@ func (a *App) giveFinding(name string, f *Finding) (string, error) {
 	for _, t := range f.Talk {
 		talk = append(talk, turn{map[bool]string{true: "user", false: "you"}[t.Me], t.Text})
 	}
-	b, err := json.MarshalIndent(map[string]any{"id": f.ID, "repo": f.Repo, "path": f.Path, "line": f.Line, "start_line": f.StartLine,
+	b, err := json.MarshalIndent(map[string]any{"id": f.ID, "number": f.Num, "repo": f.Repo, "path": f.Path, "line": f.Line, "start_line": f.StartLine,
 		"severity": f.Severity, "title": f.Title, "comment": f.Comment, "talk": talk}, "", " ")
 	if err != nil {
 		return "", err
@@ -135,7 +138,7 @@ func (a *App) takeAnswer(name string, b []byte) error {
 	if err != nil {
 		return err
 	}
-	said := ""
+	said, last := "", ""
 	for _, r := range raw {
 		f, err := rev.finding(r.ID)
 		if err != nil {
@@ -182,11 +185,11 @@ func (a *App) takeAnswer(name string, b []byte) error {
 		if err != nil {
 			return err
 		}
-		said = f.Title
+		said, last = f.Title, f.ID
 	}
 	if said != "" {
 		a.toast("Claude answered about a finding")
-		a.notify("Claude answered: "+name, said)
+		a.notify("Claude answered: "+name, said, name, "f:"+last)
 	}
 	return nil
 }
@@ -291,7 +294,7 @@ func (a *App) takeProof(name string, b []byte) error {
 		have[o.Name] = o.Kind == "image" || o.Kind == "video"
 	}
 	plain := func(s string) string { return strings.ToLower(oneLine(s)) }
-	said := ""
+	said, last := "", ""
 	err := a.st.editReview(name, func(r *Review) error {
 		for _, p := range raw {
 			for _, f := range r.Findings {
@@ -311,14 +314,14 @@ func (a *App) takeProof(name string, b []byte) error {
 				if f.Proof = x; f.Busy == "proof" {
 					f.Busy = ""
 				}
-				said = x.Result + ": " + f.Title
+				said, last = x.Result+": "+f.Title, f.ID
 			}
 		}
 		return nil
 	})
 	if err == nil && said != "" {
 		a.toast(cut(said, 120))
-		a.notify("Tried on the server: "+name, said)
+		a.notify("Tried on the server: "+name, said, name, "f:"+last)
 	}
 	return err
 }
@@ -344,25 +347,35 @@ func (a *App) notBusy(name string) {
 	})
 }
 
-// copyImage puts a picture from the outputs on the clipboard.
-func (a *App) copyImage(name, file string) error {
-	kind := outType(file)
-	if !strings.HasPrefix(kind, "image/") {
-		return errors.New("only a picture can be copied")
-	}
-	b, _, err := a.readOut(name, filepath.Join("outputs", filepath.Base(file)))
+// copyOutput puts a file from the outputs on the clipboard, so that you can paste
+// it into a GitHub comment. Chrome takes a picture only as PNG; a GIF, JPG or
+// video goes as a file, like one you copy in the Files app.
+func (a *App) copyOutput(name, file string) error {
+	kind, file := outType(file), filepath.Base(file)
+	r, err := os.OpenRoot(a.outDir(name))
 	if err != nil {
-		return errors.New("that picture cannot be copied. Use Show the folder instead")
+		return err
 	}
-	bin := []string{"xclip", "-selection", "clipboard", "-t", kind, "-i"}
-	if os.Getenv("XDG_SESSION_TYPE") == "wayland" {
-		if _, err := exec.LookPath("wl-copy"); err == nil {
-			bin = []string{"wl-copy", "--type", kind}
-		}
+	defer r.Close()
+	st, err := r.Stat(filepath.Join("outputs", file))
+	if err != nil || !st.Mode().IsRegular() || kind == "" {
+		return errors.New("that file cannot be copied. Use Show the folder instead")
 	}
-	c := exec.Command(bin[0], bin[1:]...)
-	c.Stdin = strings.NewReader(string(b))
-	return c.Run()
+	if !strings.HasPrefix(kind, "text/") && kind != "image/png" {
+		u := url.URL{Scheme: "file", Path: filepath.Join(a.outputs(name), file)}
+		return copyAs("text/uri-list", []byte(u.String()+"\r\n"))
+	}
+	if st.Size() > 50<<20 {
+		return errors.New("that file is too large to copy. Use Show the folder instead")
+	}
+	b, err := r.ReadFile(filepath.Join("outputs", file))
+	if err != nil {
+		return err
+	}
+	if kind != "image/png" {
+		return copyText(strings.ToValidUTF8(string(b), "?"))
+	}
+	return copyAs(kind, b)
 }
 
 // getLines gives the code above a finding's comment, as GitHub shows it: a few

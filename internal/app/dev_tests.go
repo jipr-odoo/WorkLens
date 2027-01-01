@@ -195,7 +195,7 @@ func (a *App) runTests(name string) error {
 				msg = fmt.Sprintf("%d of %d tests failed", bad, r.Total)
 			}
 			a.toast(msg)
-			a.notify("Tests finished: "+rev.Dev.Title, msg)
+			a.notify("Tests finished: "+rev.Dev.Title, msg, rev.Name, "tests")
 		}
 		a.changed()
 	}()

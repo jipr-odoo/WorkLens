@@ -32,6 +32,10 @@ const diffUrl = (name, repo, path) =>
 async function post(action, body = {}) {
   const r = await fetch('/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
+  if (!r.ok && isNeed(j.error)) {
+    if (await need(j.error)) return post(action, body);
+    throw Error(''); // you closed the popup, so there is nothing to tell
+  }
   if (!r.ok) throw Error(j.error);
   return j;
 }
@@ -111,6 +115,29 @@ async function refresh() {
   }
 }
 
+// the place a notification is about: a tab, claude for its terminal, or f: and a finding
+function goTo(name, tab = '') {
+  const task = S?.tasks.some(x => x.name == name),
+    term = tab == 'claude',
+    d = $('#dlg');
+  if (!task && !S?.reviews.some(x => x.name == name)) return;
+  if (d.open && ![...d.querySelectorAll('input:not([type=checkbox],[type=radio]),textarea')].some(x => x.value)) A.close(); // never what you are writing
+  if (term) U.term = 'claude';
+  if (task) {
+    U.page = 'dev';
+    A.dw(name);
+    if (tab) mem(name).tab = term ? 'terminal' : tab;
+  } else {
+    U.page = 'work';
+    U.w = name;
+    U.full = false;
+    if (tab.startsWith('f:')) U.f = tab.slice(2);
+    if (tab) U.tab = term ? 'terminal' : tab.startsWith('f:') ? 'findings' : tab;
+  }
+  draw();
+  $('main')?.scrollTo(0, 0);
+}
+
 let rt;
 
 function listen() {
@@ -131,17 +158,16 @@ function listen() {
     if (d.type == 'notmade' && U.page != d.text) toast(`It could not be made. See ${d.text == 'work' ? 'Reviews' : 'Development'}`, true);
     if (d.type == 'goto') {
       const [n, t] = d.text.split(' ');
-      if (S?.tasks.some(x => x.name == n)) {
-        U.page = 'dev';
-        U.dw = n;
-        mem(n).tab = t;
-      } else if (S?.reviews.some(x => x.name == n)) {
-        U.page = 'work';
-        U.w = n;
-        U.tab = t;
-        U.full = false;
-      }
-      draw();
+      refresh().then(() => goTo(n, t));
+    }
+    if (d.type == 'needs') {
+      // the new task is there, but Claude could not start
+      const [code, n] = d.text.split(' ');
+      refresh().then(async () => {
+        if (!(await need(code)) || !S.tasks.some(x => x.name == n)) return;
+        goTo(n, 'plan');
+        A.dplan();
+      });
     }
     if (d.type == 'messages') {
       const x = JSON.parse(d.text);

@@ -26,7 +26,8 @@ const ERR = '<p id="nerr" class="bad" role="alert"></p>';
 const buttons = (a, t, v = '') => `<div class="row">${B(a, t, v, 'p')}${B('close', 'Cancel')}</div>`;
 
 const formErr = e => {
-  $('#nerr').textContent = UPPER(e.message);
+  const p = $('#dlg').open && $('#nerr');
+  p ? (p.textContent = UPPER(e.message)) : toast(UPPER(e.message), true);
 };
 
 // what stops when WorkLens closes

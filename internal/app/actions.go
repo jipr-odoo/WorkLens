@@ -240,9 +240,12 @@ func (a *App) do(action string, q req) (any, error) {
 	case "finding-stop":
 		return nil, a.stopFinding(q.Review, q.ID)
 	case "finding-show": // Key: image, video or empty; Name: a skill; Text: your note
+		if err := a.canClaude(); err != nil {
+			return nil, err
+		}
 		return nil, a.job(q.Review, func(step func(string)) error { return a.showFinding(q.Review, q.ID, q.Key, q.Name, q.Text, step) })
-	case "copy-image":
-		return nil, a.copyImage(q.Review, q.Name)
+	case "copy-out":
+		return nil, a.copyOutput(q.Review, q.Name)
 	case "comment-status":
 		return nil, edit(func(r *Review) error {
 			for _, c := range r.Comments {
@@ -281,6 +284,9 @@ func (a *App) do(action string, q req) (any, error) {
 	case "run-skill": // Value: with the PR and base servers
 		if a.openTerm(q.Review) != nil && !q.Restart {
 			return nil, errRunning
+		}
+		if err := a.canClaude(); err != nil { // before the servers, which take minutes
+			return nil, err
 		}
 		if !q.Value {
 			return nil, a.runSkill(q.Review, q.Name, q.Restart)

@@ -1,5 +1,6 @@
 # built by build.sh
 /bin/
+/dist/
 /assets/worklens-box
 
 # never publish these

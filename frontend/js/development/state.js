@@ -50,6 +50,7 @@ function next(t) {
     b = S.bots[d.branch],
     now = commitsOf(t).length && fresh(b, headsT(t)) && S.settings.runbotApi;
   if (!t.scan) return ['Looking at the folders of this task.', 'This takes a moment after the start.', 'See the task', 'task'];
+  if (t.login) return ['Sign in to Claude to continue.', 'Your task goes on by itself after that.', 'Open terminal', 'terminal'];
   if (t.claude == 'asks') return ['Claude asks for your permission.', 'Answer it in the terminal.', 'Open terminal', 'terminal'];
   if (t.claude == 'running')
     return [

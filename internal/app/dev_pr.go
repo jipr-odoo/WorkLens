@@ -171,7 +171,7 @@ func (a *App) loadTaskComments(name string, asked bool) error {
 		return nil
 	})
 	if err == nil && len(fresh) > 0 && !asked {
-		a.notify("New comment on your PR: "+rev.Dev.Title, "From "+strings.Join(fresh, ", ")+". See it in the PR comments tab.")
+		a.notify("New comment on your PR: "+rev.Dev.Title, "From "+strings.Join(fresh, ", ")+". See it in the PR comments tab.", name, "pr")
 	}
 	a.changed()
 	return err
@@ -286,7 +286,7 @@ func (a *App) takeReplies(rev *Review, b []byte) error {
 	})
 	if err == nil && n > 0 {
 		a.send("replies", rev.Name)
-		a.notify("Replies are ready: "+rev.Dev.Title, "Check them in the PR comments tab.")
+		a.notify("Replies are ready: "+rev.Dev.Title, "Check them in the PR comments tab.", rev.Name, "pr")
 	}
 	return err
 }

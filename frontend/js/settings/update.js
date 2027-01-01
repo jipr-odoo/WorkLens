@@ -48,7 +48,7 @@ const upDlg = o => {
     w = upWhy[o.why];
   dlg(
     `<h2>WorkLens ${E(u.next)}</h2><p class="mut" style="margin:2px 0 12px">${u.big ? 'Big update.' : 'Small update.'} You have ${E(u.cur)}. Released on ${new Date(u.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>${u.notes?.length ? `<h3>What's new</h3><ul class="upl">${u.notes.map(n => `<li>${E(n)}</li>`).join('')}</ul>` : ''}<p style="margin:12px 0 0">${Bi('uprel', 'Read it on GitHub', '', 'q lnk', P.out)}</p>
-${w ? `<div class="upw"><b>${w[0]}</b><p>${w[1]}</p><pre id="upcmds" tabindex="0">${E(o.cmds)}</pre>${Bi('upcopy', 'Copy commands', 'upcmds', '', P.copy)}</div>` : '<p class="mut" style="margin-top:12px">Your reviews, tasks and settings stay as they are.</p>'}
+${w ? `<div class="upw"><b>${w[0]}</b><p>${w[1]}</p><pre id="upcmds" tabindex="0">${E(o.cmds)}</pre>${Bi('upcopy', 'Copy commands', 'upcmds', '', P.copy)}</div>` : `<p class="mut" style="margin-top:12px">Your reviews, tasks and settings stay as they are.${u.deb ? ' Ubuntu asks for your password before it installs.' : ''}</p>`}
 <div class="row">${w ? '' : Bi('upgo', 'Update now', '', 'p', I.fetch)}${B('uplater', u.big ? 'Later' : 'Not now')}</div>`,
   );
 };
@@ -60,9 +60,9 @@ const runDlg = () => {
     on = done ? runsNow() : [];
   dlg(
     `<h2>${bad ? 'The update did not work' : done ? `WorkLens ${E(r.version)} is installed` : `Updating to ${E(r.version)}`}</h2><p class="mut" style="margin:2px 0 12px">${bad ? `You still have version ${E(S.update.cur)}, and it works as before.` : done ? 'Restart WorkLens to use it.' : 'You can keep working. Close this window and it goes on.'}</p>${bad ? `<p class="bad" style="margin:0 0 12px">${E(UPPER(bad))}</p>` : ''}
-<ol class="ups">${['Get the new version', 'Build it on this computer', 'Install it'].map((t, i) => `<li class="${i < r.step ? 'ok' : i == r.step ? (bad ? 'no' : 'now') : ''}"><i>${i < r.step ? icon(P.check) : i == r.step && bad ? icon(P.x) : ''}</i>${t}</li>`).join('')}</ol><pre class="term upt" id="uplog" tabindex="0" aria-label="Output">${E(r.log)}</pre>
+<ol class="ups">${(S.update.deb ? ['Download the new version', 'Check that the file is complete and not changed', 'Install it. Ubuntu asks for your password'] : ['Get the new version', 'Build it on this computer', 'Install it']).map((t, i) => `<li class="${i < r.step ? 'ok' : i == r.step ? (bad ? 'no' : 'now') : ''}"><i>${i < r.step ? icon(P.check) : i == r.step && bad ? icon(P.x) : ''}</i>${t}</li>`).join('')}</ol><pre class="term upt" id="uplog" tabindex="0" aria-label="Output">${E(r.log)}</pre>
 ${on.length ? `<div class="upw"><b>This is still running. A restart stops it:</b>${runsList(on)}</div>` : ''}
-<div class="row">${bad ? Bi('upgo', 'Try again', '', 'p', I.fetch) + Bi('upcopy', 'Copy output', 'uplog', '', P.copy) + B('close', 'Close') : done ? Bi('upagain', 'Restart now', '', 'p', I.rebase) + B('close', 'Restart later') : B('close', 'Hide')}</div>`,
+<div class="row">${bad ? Bi('upgo', 'Try again', '', 'p', I.fetch) + (r.file ? Bi('updeb', 'Show the file', '', '', P.folder) : Bi('upcopy', 'Copy output', 'uplog', '', P.copy)) + B('close', 'Close') : done ? Bi('upagain', 'Restart now', '', 'p', I.rebase) + B('close', 'Restart later') : B('close', 'Hide')}</div>`,
   );
   $('#uplog').scrollTop = 1e6;
 };
@@ -138,6 +138,9 @@ Object.assign(A, {
   },
   upcopy(id) {
     act('copy', { text: document.getElementById(id).textContent }, 'Copied');
+  },
+  updeb() {
+    act('update-file');
   },
   uprel() {
     act('update-page');

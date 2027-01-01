@@ -37,7 +37,14 @@ function proof(w, f, p) {
   const of = kind => p.files.find(n => w.outs.some(o => o.name == n && o.kind == kind)),
     img = of('image'),
     vid = of('video');
-  return `<div class="fbox"><p><b class="${RESULT[p.result]}">${p.result}</b> <span class="mut">${time(p.at)}</span>${p.note ? '<br>' + E(p.note) : ''}</p>${pictures(w, p)}<div class="row">${img ? B('fcopy', 'Copy image', img, '', 'title="Then paste it into your GitHub comment"') : ''}${vid ? B('outfolder', 'Show the folder', '', '', 'title="Drag the video from there into your GitHub comment"') : ''}</div></div>`;
+  return `<div class="fbox"><p><b class="${RESULT[p.result]}">${p.result}</b> <span class="mut">${time(p.at)}</span>${p.note ? '<br>' + E(p.note) : ''}</p>${pictures(w, p)}<div class="row">${[
+    img,
+    vid,
+  ]
+    .map(n => w.outs.find(o => o.name == n))
+    .filter(Boolean)
+    .map(o => Bi('outcopy', copyName(o), o.name, '', P.copy, 'title="Then paste it into your GitHub comment"'))
+    .join('')}</div></div>`;
 }
 
 const ASK = [
@@ -57,7 +64,7 @@ Object.assign(A, {
     const f = F(W()),
       b = f.before;
     dlg(
-      `<h2>Ask Claude</h2><p style="margin:4px 0 12px"><b>${E(f.title)}</b></p>${f.talk?.length ? `<div class="turns">${f.talk.map(t => `<p class="${t.me ? 'me' : ''}"><b>${t.me ? 'You' : 'Claude'}</b> <span class="mut">${time(t.at)}</span><br>${E(t.text)}</p>`).join('')}</div>` : ''}${b ? `<details class="was"><summary>Claude changed this finding. See the text before</summary><p><b>${E(b.title)}</b> <span class="mut">${E(b.severity)}, line ${b.line}</span></p><pre>${E(b.comment)}</pre>${B('fundo', 'Use the text before')}</details>` : ''}${f.drop && f.status == 'open' ? `<div class="note" role="status" style="margin:10px 0"><b>Claude thinks this is not a real problem.</b><div class="row" style="margin-top:8px">${B('fdrop', 'Dismiss the finding')}</div></div>` : ''}<div class="row" style="margin:12px 0 8px">${ASK.map(([t], i) => Bi('fchip', t, i, '', P.chat)).join('')}</div><textarea id="fmsg" rows="4" aria-label="Your message about this finding" placeholder="Say why you disagree, suggest a change, or give a case to check">${E(U.ask[f.id] || '')}</textarea><p class="mut" style="margin-top:8px">Claude checks and updates only this finding.</p>${ERR}${buttons('fsend', 'Ask Claude', f.id)}`,
+      `<h2>Ask Claude about finding ${f.num}</h2><p style="margin:4px 0 12px"><b>${E(f.title)}</b></p>${f.talk?.length ? `<div class="turns">${f.talk.map(t => `<p class="${t.me ? 'me' : ''}"><b>${t.me ? 'You' : 'Claude'}</b> <span class="mut">${time(t.at)}</span><br>${E(t.text)}</p>`).join('')}</div>` : ''}${b ? `<details class="was"><summary>Claude changed this finding. See the text before</summary><p><b>${E(b.title)}</b> <span class="mut">${E(b.severity)}, line ${b.line}</span></p><pre>${E(b.comment)}</pre>${B('fundo', 'Use the text before')}</details>` : ''}${f.drop && f.status == 'open' ? `<div class="note" role="status" style="margin:10px 0"><b>Claude thinks this is not a real problem.</b><div class="row" style="margin-top:8px">${B('fdrop', 'Dismiss the finding')}</div></div>` : ''}<div class="row" style="margin:12px 0 8px">${ASK.map(([t], i) => Bi('fchip', t, i, '', P.chat)).join('')}</div><textarea id="fmsg" rows="4" aria-label="Your message about this finding" placeholder="Say why you disagree, suggest a change, or give a case to check">${E(U.ask[f.id] || '')}</textarea><p class="mut" style="margin-top:8px">Claude checks and updates only this finding.</p>${ERR}${buttons('fsend', 'Ask Claude', f.id)}`,
     );
     $('#fmsg').focus();
     const l = $('#dlg .turns');
@@ -90,9 +97,6 @@ Object.assign(A, {
   },
   fstop() {
     onW('finding-stop', { id: F(W()).id }, 'Stopped');
-  },
-  fcopy(v) {
-    onW('copy-image', { name: v }, 'Image copied');
   },
   fshow() {
     const w = W(),

@@ -1,6 +1,8 @@
-# Makes a release when a tag like v1.1.0 is pushed, or with Run workflow on the Actions page. The text of the tag becomes "What's new".
+# Tests WorkLens and makes worklens_amd64.deb for every pull request. When a tag like v1.1.0 is pushed, or with
+# Run workflow on the Actions page, it also makes the release. The text of the tag becomes "What's new".
 name: Release
 on:
+  pull_request:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
@@ -9,24 +11,86 @@ on:
         description: Tag that is already pushed, such as v1.1.0
         required: true
 permissions:
-  contents: write
+  contents: read
+env:
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }} # empty for a pull request
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
-      - name: Make the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+      - name: Compare the tag with VERSION
+        if: env.TAG != ''
         run: |
-          set -euo pipefail
           if [ "v$(cat VERSION)" != "$TAG" ]; then
             echo "::error::The tag is $TAG, but VERSION says $(cat VERSION)"
             exit 1
           fi
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install what the build needs
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libgtk-4-dev libwebkitgtk-6.0-dev dpkg-dev lintian xvfb dbus-x11
+      - name: Make the package
+        run: packaging/build-deb.sh
+      - name: Test
+        run: |
+          test -z "$(gofmt -l main.go window.go internal box)"
+          go vet -tags headless ./...
+          CGO_ENABLED=0 go test -count=1 -tags headless ./...
+          lintian --fail-on error dist/worklens_amd64.deb
+      - name: Install it, start it and remove it
+        run: |
+          set -x
+          sudo apt-get install -yq ./dist/worklens_amd64.deb
+          test "$(worklens --version)" = "$(cat VERSION)"
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          test -e /etc/apparmor.d/bwrap-userns-restrict
+          bwrap --unshare-all --die-with-parent --ro-bind / / --proc /proc --dev /dev true
+          dbus-run-session -- xvfb-run -a worklens > app.log 2>&1 &
+          for i in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:47615/ && break; sleep 1; done
+          sleep 3
+          cat app.log
+          curl -s -o /dev/null http://127.0.0.1:47615/
+          pkill -x worklens
+          sudo apt-get remove -yq worklens
+          test ! -e /usr/bin/worklens
+          test ! -L /etc/apparmor.d/bwrap-userns-restrict
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worklens-deb
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    if: github.event_name != 'pull_request'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: worklens-deb
+          path: dist
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c worklens_amd64.deb.sha256)
           git fetch --quiet --force origin "refs/tags/$TAG:refs/tags/$TAG" # with its text
-          git for-each-ref --format='%(contents)' "refs/tags/$TAG" | sed '/^-----BEGIN/,$d' > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" --verify-tag --latest --title "WorkLens ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          {
+            printf '**To install, download `worklens_amd64.deb`.** The source code files are only for developers.\n\n'
+            git for-each-ref --format='%(contents)' "refs/tags/$TAG" | sed '/^-----BEGIN/,$d'
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --latest --title "WorkLens ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md" \
+            dist/worklens_amd64.deb dist/worklens_amd64.deb.sha256

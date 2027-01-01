@@ -38,7 +38,7 @@ const devTabs = {
   terminal(t) {
     const k = termKind(t),
       on = claudeOpen(t);
-    return `<div class="row">${termTabs(t)}${k == 'claude' ? `<span class="shield">Sandbox: ${t.dev.approved ? "can change only this task's code. No commit, no push, no other files." : 'can only read the code until you approve the plan.'}</span>` : '<span class="mut">Your own terminal in this folder</span>'}<span class="sp"></span>${k == 'claude' ? (on ? Bi('dstop', 'Stop Claude', '', '', P.stop) : Bi('dclaude', t.dev.session ? 'Continue with Claude' : 'Start Claude', '', 'p', P.play)) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !t.claude ? '<p class="mut" style="margin-top:14px">Claude is not open for this task. It continues the same conversation when you start it again.</p>' : '<div class="xt" data-keep="term"></div>'}`;
+    return `<div class="row">${termTabs(t)}${k == 'claude' ? shieldTag(t, `<span class="shield">Sandbox: ${t.dev.approved ? "can change only this task's code. No commit, no push, no other files." : 'can only read the code until you approve the plan.'}</span>`) : '<span class="mut">Your own terminal in this folder</span>'}<span class="sp"></span>${k == 'claude' ? (on ? Bi('dstop', t.login ? 'Cancel' : 'Stop Claude', '', '', P.stop) : Bi('dclaude', t.dev.session ? 'Continue with Claude' : 'Start Claude', '', 'p', P.play)) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !t.claude ? '<p class="mut" style="margin-top:14px">Claude is not open for this task. It continues the same conversation when you start it again.</p>' : loginLine(t) + '<div class="xt" data-keep="term"></div>'}`;
   },
   changes(t, m) {
     const l = openFiles(t);
@@ -126,7 +126,7 @@ ${t.findings
   .filter(f => f.status == 'open')
   .map(
     f =>
-      `<div class="qq"><h3><span class="${SEV[f.severity]}">${E(f.severity)}</span> ${E(f.title)}</h3><p class="mut"><code>${E(f.repo + '/' + f.path)}:${f.line}</code></p><p class="md" style="margin:6px 0 4px">${E(f.comment)}</p><p class="mut">Found by ${E(f.skill || 'Claude')}</p><div class="row">${Bi('dfix', 'Ask Claude to fix', f.id, 'p', P.spark, working2(t) ? 'disabled' : '')}${Bi('dskip', 'Skip', f.id, '', P.x)}${Bi('dedat', 'Open file', f.id, '', P.out)}</div></div>`,
+      `<div class="qq"><h3>${fno(f)} <span class="${SEV[f.severity]}">${E(f.severity)}</span> ${E(f.title)}</h3><p class="mut"><code>${E(f.repo + '/' + f.path)}:${f.line}</code></p><p class="md" style="margin:6px 0 4px">${E(f.comment)}</p><p class="mut">Found by ${E(f.skill || 'Claude')}</p><div class="row">${Bi('dfix', 'Ask Claude to fix', f.id, 'p', P.spark, working2(t) ? 'disabled' : '')}${Bi('dskip', 'Skip', f.id, '', P.x)}${Bi('dedat', 'Open file', f.id, '', P.out)}</div></div>`,
   )
   .join('')}
 <h2 style="margin:24px 0 2px">Skills for the review</h2><p class="mut">${d.checks.length ? 'Found on this computer. Tick one or more. Set the defaults for new tasks in Skills, with Edit.' : '<span class="bad">Tick at least one skill to run the review.</span>'}</p>${pickSkills(d.checks, 'checks', k => (/(^|-)review$/.test(k.name) ? 4 : isCheck(k) ? 2 : 0) + (k.own ? 1 : 0))}</div>`;

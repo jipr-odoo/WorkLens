@@ -1,0 +1,19 @@
+#!/bin/sh
+# Takes away the rule of postinst, when that is where it came from. Your reviews
+# and settings in your home folder stay.
+set -e
+rule=/etc/apparmor.d/bwrap-userns-restrict
+mark=/var/lib/worklens/apparmor-rule
+case "$1" in
+  remove | purge)
+    if [ -e "$mark" ]; then
+      if [ -L "$rule" ]; then
+        if command -v apparmor_parser >/dev/null && [ -e "$rule" ]; then apparmor_parser -R "$rule" 2>/dev/null || true; fi
+        rm -f "$rule"
+      fi
+      rm -f "$mark"
+      rmdir /var/lib/worklens 2>/dev/null || true
+    fi
+    ;;
+esac
+exit 0

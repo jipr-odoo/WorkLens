@@ -47,7 +47,12 @@ func (a *App) doDev(action string, q req) (any, error) {
 			if err != nil || rev.Dev.Approved {
 				return name, err
 			}
-			return name, a.tell(name, planPrompt(rev, a.leftOut(rev)), true, resultFiles...)
+			err = a.tell(name, planPrompt(rev, a.leftOut(rev)), true, resultFiles...)
+			if n := (needs{}); errors.As(err, &n) { // the task is there, and the page asks what to do
+				a.send("needs", n.code+" "+name)
+				err = nil
+			}
+			return name, err
 		}})
 	}
 	if action == "dev-paste" {

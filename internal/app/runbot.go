@@ -365,30 +365,15 @@ func (a *App) tellBuilds(b *Bot, u botUser, set Settings) {
 	newFail, newDone := strings.Contains(now, "f") && !strings.Contains(had, "f"), strings.Contains(now, "d") && !strings.Contains(had, "d")
 	switch {
 	case newFail:
-		a.notifyOpen("Runbot failed: "+u.title, first.Name+": "+first.Err, u.review, "bot")
+		a.notify("Runbot failed: "+u.title, first.Name+": "+first.Err, u.review, "bot", openButton)
 	case newDone && bad > 0:
-		a.notifyOpen("Runbot is done: "+u.title, fmt.Sprintf("%d of %d builds failed.", bad, len(b.Builds)), u.review, "bot")
+		a.notify("Runbot is done: "+u.title, fmt.Sprintf("%d of %d builds failed.", bad, len(b.Builds)), u.review, "bot", openButton)
 	case newDone:
-		a.notifyOpen("Runbot passed: "+u.title, fmt.Sprintf("All %d builds are done.", len(b.Builds)), u.review, "bot")
+		a.notify("Runbot passed: "+u.title, fmt.Sprintf("All %d builds are done.", len(b.Builds)), u.review, "bot", openButton)
 	}
 }
 
-// notifyOpen shows a notification with a button that opens the page it is about.
-func (a *App) notifyOpen(title, text, review, tab string) {
-	c := a.notifyCmd(title, text, "-A", "open=Open in WorkLens")
-	go func() {
-		stop := time.AfterFunc(2*time.Hour, func() {
-			if c.Process != nil {
-				_ = c.Process.Kill()
-			}
-		})
-		defer stop.Stop()
-		if out, _ := c.Output(); strings.TrimSpace(string(out)) == "open" {
-			a.Show()
-			a.send("goto", review+" "+tab)
-		}
-	}()
-}
+const openButton = "Open in WorkLens"
 
 var pageRe = regexp.MustCompile(`/api$`)
 

@@ -1,11 +1,13 @@
 <p align="center"><img src="docs/img/hero.svg" alt="WorkLens. Review Odoo PRs and develop Odoo tasks. Claude helps, inside a sandbox. You decide what goes to GitHub." width="100%"></p>
 
 <p align="center">
-<a href="#install-on-ubuntu"><img src="docs/img/btn-install.svg" alt="Install" height="42"></a>
+<a href="https://github.com/jipr-odoo/WorkLens/releases/latest/download/worklens_amd64.deb"><img src="docs/img/btn-install.svg" alt="Install: download the .deb file" height="42"></a>
 <a href="https://github.com/jipr-odoo/WorkLens/releases/latest"><img src="docs/img/btn-release.svg" alt="Latest release" height="42"></a>
 <a href="#2-reviews"><img src="docs/img/btn-review.svg" alt="Review a PR" height="42"></a>
 <a href="#3-development"><img src="docs/img/btn-task.svg" alt="Develop a task" height="42"></a>
 </p>
+
+<p align="center"><b>Install</b> downloads the newest <code>.deb</code> file for Ubuntu 24.04 or newer. Then follow <a href="#install-on-ubuntu">these steps</a>, or use the <a href="#manual-setup">manual setup</a>.</p>
 
 <p align="center">
 <a href="#skills"><img src="docs/img/card-skills.svg" alt="Your own skills: Claude reviews and codes the way you do it" width="270"></a>
@@ -41,6 +43,7 @@
 
 - [Points to remember](#points-to-remember)
 - [Install](#install-on-ubuntu)
+- [Manual setup](#manual-setup)
 - [First setup](#first-setup)
 - [Chrome extension](#chrome-extension)
 - [Updates](#updates)
@@ -101,39 +104,27 @@
 
 ## Install on Ubuntu
 
-Written for Ubuntu 24.04.
+For Ubuntu 24.04 or newer, on a 64-bit Intel or AMD computer.
 
-### 1. Install the system packages
+### 1. Install WorkLens
 
-```bash
-sudo apt update
-sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev \
-  git bubblewrap xclip libnotify-bin postgresql
-```
-
-You also need Google Chrome. GNOME Terminal is optional.
-
-### 2. Install Go 1.26 or newer
-
-The Go in Ubuntu 24.04 is too old. Use the snap, or the download from <https://go.dev/dl/>:
+[**Download worklens_amd64.deb**](https://github.com/jipr-odoo/WorkLens/releases/latest/download/worklens_amd64.deb), then double-click it, or run:
 
 ```bash
-sudo snap install go --classic
-go version
+sudo apt install ~/Downloads/worklens_amd64.deb
 ```
 
-The build uses Go 1.27.5 or newer, because it fixes security problems in Go itself. An older Go downloads that version by itself.
+Ubuntu also installs the packages that WorkLens needs. It may say that the file comes from a third party, because WorkLens is not in Ubuntu's own store. If Ubuntu blocks the [sandbox](#security) that Claude runs in, the package turns on Ubuntu's own rule for `bwrap`. That rule is for every program that uses `bwrap`.
 
-### 3. Install Claude Code and sign in
+### 2. Install Claude Code
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
-claude
 ```
 
-WorkLens expects it at `~/.local/bin/claude`. If you want Claude to use your Odoo folder without asking, run `claude` once in `~/odoo` and trust the folder.
+If you are not signed in yet, Claude asks you in the WorkLens terminal the first time. You also need Google Chrome.
 
-### 4. Prepare your Odoo folder
+### 3. Prepare your Odoo folder
 
 WorkLens expects this layout. You can choose another folder in Settings.
 
@@ -148,7 +139,41 @@ WorkLens expects this layout. You can choose another folder in Settings.
 - **GitHub:** code is downloaded over SSH, so your SSH key must be added to GitHub. Check it with `ssh -T git@github.com`.
 - **PostgreSQL:** your Linux user must be able to create databases. On a new installation: `sudo -u postgres createuser -d $USER`.
 
-### 5. Build and install WorkLens
+### 4. Start it
+
+Open WorkLens from the apps menu, or run `worklens`. Then do the [first setup](#first-setup).
+
+## Manual setup
+
+To build WorkLens yourself, or to change its code. Use this **or** the `.deb` file, not both.
+
+<details>
+<summary>Show the steps</summary>
+
+**1. Install the system packages**
+
+```bash
+sudo apt update
+sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev \
+  git bubblewrap apparmor-profiles xclip libnotify-bin postgresql
+```
+
+**2. Allow the sandbox.** Ubuntu 24.04 blocks `bwrap` until you turn on its rule:
+
+```bash
+sudo ln -sf /usr/share/apparmor/extra-profiles/bwrap-userns-restrict /etc/apparmor.d/
+sudo apparmor_parser -r /etc/apparmor.d/bwrap-userns-restrict
+```
+
+**3. Install Go 1.26 or newer.** The Go in Ubuntu 24.04 is too old. Use the snap, or the download from <https://go.dev/dl/>:
+
+```bash
+sudo snap install go --classic
+```
+
+**4. Install Claude Code and prepare your Odoo folder**, as in steps 2 and 3 [above](#2-install-claude-code).
+
+**5. Build and install WorkLens**
 
 ```bash
 git clone https://github.com/jipr-odoo/WorkLens.git worklens
@@ -157,15 +182,11 @@ git checkout "$(git tag --sort=-v:refname | head -1)"   # the latest release
 ./build.sh
 ```
 
-Use `git clone`, not the zip file of a release: WorkLens needs the git folder to update itself.
+Use `git clone`, not the zip file of a release: WorkLens needs the git folder to update itself. The `worklens` command and the apps menu entry point to this folder, so run `./build.sh` again if you move it. If the command is not found, log out and in again.
 
-This builds the app and adds the `worklens` command and the Ubuntu apps menu entry. They point to this folder, so run `./build.sh` again if you move it. If the command is not found, log out and in again so that `~/.local/bin` is on your `PATH`.
+</details>
 
-### 6. Start it
-
-Run `worklens`, or open WorkLens from the apps menu.
-
-### Uninstall
+## Uninstall
 
 <details>
 <summary>Show the steps</summary>
@@ -173,10 +194,14 @@ Run `worklens`, or open WorkLens from the apps menu.
 First remove your reviews and tasks in the app. That cleans up their worktrees and branches. Then:
 
 ```bash
+sudo apt remove worklens           # installed with the .deb file
+
+# or, after a manual setup
 rm ~/.local/bin/worklens ~/.local/share/applications/worklens.desktop
 rm ~/.local/share/icons/hicolor/256x256/apps/worklens.png
-rm -r ~/.local/share/worklens      # settings, results and updated skill copies
 ```
+
+Your settings and results stay in `~/.local/share/worklens`. Delete that folder too if you do not need them.
 
 </details>
 
@@ -257,7 +282,10 @@ WorkLens looks for a new [release](https://github.com/jipr-odoo/WorkLens/release
 | Big, such as `2.0.0` | An **Update** button in the top bar, and a short message |
 | Small, such as `1.0.1` or `1.1.0` | Only a short message. Later you find it in Settings, under `<jipr/>` at the bottom right |
 
-**Update now** gets the release, builds it on your computer and asks before it restarts. Your reviews, tasks and settings stay. If you changed files in the WorkLens folder, it shows the commands instead.
+**Update now** installs the release and asks before it restarts. Your reviews, tasks and settings stay.
+
+- **Installed with the `.deb` file:** it downloads and checks the new file, and Ubuntu asks for your password.
+- **Manual setup:** it builds the release on your computer. If you changed files in the WorkLens folder, it shows the commands instead.
 
 Installed before version 1.0.0? Run `git pull` and `./build.sh` in the WorkLens folder once.
 
@@ -274,7 +302,7 @@ git tag -a v1.1.0 -m "- First new thing
 git push origin main v1.1.0
 ```
 
-GitHub then makes the release. If it does not, press **Run workflow** under Actions > Release and enter the tag.
+GitHub then tests it, builds the `.deb` file and makes the release. If it does not, press **Run workflow** under Actions > Release and enter the tag.
 
 </details>
 
@@ -321,7 +349,7 @@ To select text while a program such as Claude uses the mouse itself, hold **Shif
 
 ## Security
 
-Claude only runs inside `bwrap`. Without `bwrap`, the app refuses to start it.
+Claude runs inside a `bwrap` sandbox. If the sandbox does not work on your computer, WorkLens warns you and shows how to fix it. You can still run Claude without it, but then **Claude can reach all your files**, and only its own questions protect them.
 
 ```mermaid
 flowchart LR
@@ -447,6 +475,7 @@ worklens/
 │   ├── js/settings/      the Settings page
 │   └── css/, vendor/     styles, and xterm.js with the fonts
 ├── extension/            Chrome extension
+├── packaging/            makes the .deb file
 ├── docs/                 recordings and pictures for this page
 └── assets/               icon
 ```
@@ -462,11 +491,11 @@ Files in `internal/app`, by the start of their name:
 | `review.go`, `review_*.go` | Reviews: checkout, new commits, rebase, closed PRs, deleting |
 | `dev_task.go`, `dev_actions.go` | Tasks: creating, attached files, buttons |
 | `dev_git.go`, `dev_claude.go`, `dev_tests.go`, `dev_pr.go` | Tasks: commits and branches, plan and coding, Odoo tests, comments of reviewers |
-| `claude.go`, `claude_sandbox.go`, `claude_results.go` | Start Claude, its sandbox, and reading what it wrote |
+| `claude.go`, `claude_start.go`, `claude_sandbox.go`, `claude_results.go` | Start Claude, what it needs before that, its sandbox, and reading what it wrote |
 | `term.go`, `venv.go`, `odoo.go`, `odoo_term.go` | Terminals and their virtual env, Odoo servers and databases, the server terminal |
 | `skills.go`, `skill_new.go`, `skill_uses.go` | Finding, updating and editing skills; new ones written by Claude, and deleting |
 | `github.go`, `runbot.go` | PR details, sign-in and comments, and build results |
-| `update.go` | New versions of WorkLens |
+| `update.go`, `update_deb.go` | New versions of WorkLens, from git or as a `.deb` file |
 | `extension.go`, `editor.go`, `desktop.go`, `outputs.go` | Chrome extension, your editor, notifications and clipboard, files made by skills |
 
 </details>
@@ -503,11 +532,11 @@ Automatic tests check that nothing except reading can reach GitHub, that WorkLen
 
 | Message or problem | What to do |
 | --- | --- |
-| `Go was not found` or missing GTK packages | Repeat steps 1 and 2 of the installation |
+| `Go was not found` or missing GTK packages | Repeat steps 1 and 3 of the [manual setup](#manual-setup) |
 | Settings says GitHub cannot be reached | Check your internet connection. Your token is still saved |
 | GitHub's hourly limit is used up | Connect GitHub in Settings, or enter the target branch yourself |
 | Could not download from GitHub | Check your SSH key with `ssh -T git@github.com` |
-| `bwrap is not installed` | `sudo apt install bubblewrap` |
+| The sandbox does not work | Do steps 1 and 2 of the [manual setup](#manual-setup), then press **Try again** |
 | Claude asks to trust the folder | Answer it in the Terminal tab |
 | The server does not start | Read the messages in the terminal of the Server tab, and check that the target branch is right |
 | No notification after a push | Choose an interval in Settings > Reviews |

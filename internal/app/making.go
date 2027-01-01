@@ -48,7 +48,7 @@ func (a *App) make(m making) error {
 		a.mu.Lock()
 		here := a.making == p
 		if here && err != nil {
-			p.Error = err.Error()
+			p.Error = plainErr(err)
 		}
 		a.mu.Unlock()
 		if here && err != nil { // the card shows why

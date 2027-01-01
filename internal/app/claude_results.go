@@ -200,6 +200,7 @@ func (a *App) takeFindings(name string, b []byte) error {
 	if err == nil {
 		n, now := openFindings(fresh), 0
 		if rv, e := a.st.review(name); e == nil {
+			a.writeNumbers(rv)
 			for _, f := range rv.Findings {
 				if f.Run == len(rv.Runs) && f.Status == "open" {
 					now++
@@ -215,7 +216,7 @@ func (a *App) takeFindings(name string, b []byte) error {
 			msg += fmt.Sprintf(", %d solved", done)
 		}
 		a.toast("Review finished: " + msg)
-		a.notify("Review finished: "+name, msg)
+		a.notify("Review finished: "+name, msg, name, "findings")
 	}
 	return err
 }
@@ -278,7 +279,7 @@ func (a *App) takeVerdicts(name string, b []byte) error {
 	})
 	if err == nil {
 		a.toast(fmt.Sprintf("Comments checked: %d still need a change", left))
-		a.notify("Comments checked: "+name, fmt.Sprintf("%d still need a change", left))
+		a.notify("Comments checked: "+name, fmt.Sprintf("%d still need a change", left), name, "comments")
 	}
 	return err
 }
