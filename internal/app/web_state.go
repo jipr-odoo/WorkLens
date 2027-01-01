@@ -18,6 +18,8 @@ import (
 type view struct {
 	*Review
 	Job     string               `json:"job"`
+	Login   bool                 `json:"login"`  // its terminal shows Claude's sign in
+	Bare    bool                 `json:"bare"`   // Claude runs without its sandbox, or will
 	Run     *reviewRun           `json:"run"`    // a review by Claude, now or just over
 	Claude  string               `json:"claude"` // "", running or ended; see claudeState for tasks
 	Server  string               `json:"server"`
@@ -35,6 +37,10 @@ func (a *App) view(x *Review) view {
 	v := view{Review: x, Claude: a.claudeState(x), Server: a.server(x.Name, "pr").status(), BaseSv: a.server(x.Name, "base").status(),
 		Bases: map[string]string{}, Trees: a.trees(x.Name), Outs: a.outFiles(x.Name), Dir: a.short(a.reviewDir(x.Name))}
 	v.Run, _ = a.runNow(x.Name)
+	t := a.openTerm(x.Name)
+	if v.Login, v.Bare = t.signingIn(), a.bareNow(); t != nil && !v.Login {
+		v.Bare = t.isBare()
+	}
 	v.SvPort, v.HasBase = a.serverPort(x), exists(a.serverDir(x.Name, "base"))
 	for _, repo := range repoNames() {
 		v.Bases[repo] = x.baseOf(repo)
@@ -56,13 +62,17 @@ func (a *App) getState(w http.ResponseWriter, r *http.Request) {
 	}
 	sk, def, eds, old, set, dark := a.skills(), a.defaults(), editors(), len(a.leftovers()), a.st.settings(), systemDark()
 	up := a.st.update()
+	var why string
+	if n := (needs{}); errors.As(a.boxWhy(), &n) {
+		why = n.code
+	}
 	a.mu.Lock()
 	var card *making // a copy: the real one changes while the reply is written
 	if a.making != nil {
 		c := *a.making
 		card = &c
 	}
-	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "repos": repoList(), "leftovers": old, "skills": sk, "defaults": def, "update": a.updateState(up), "draft": a.draft(), "drafting": a.stopDraft != nil, "deletedSkills": a.short(a.deletedSkills()), "gh": a.gh, "job": a.jobs[""], "making": card, "makingJob": a.makingJob, "botAt": a.botAt, "checking": a.polling > 0, "botting": a.botting > 0, "systemDark": dark,
+	res := map[string]any{"reviews": reviews, "tasks": tasks, "bots": maps.Clone(a.bots), "editors": eds, "venvs": a.venvs(set.Root), "venvGone": set.Venv != "" && !isVenv(set.Venv), "runbotDefault": runbotAPI, "settings": set, "box": why, "repos": repoList(), "leftovers": old, "skills": sk, "defaults": def, "update": a.updateState(up), "draft": a.draft(), "drafting": a.stopDraft != nil, "deletedSkills": a.short(a.deletedSkills()), "gh": a.gh, "job": a.jobs[""], "making": card, "makingJob": a.makingJob, "botAt": a.botAt, "checking": a.polling > 0, "botting": a.botting > 0, "systemDark": dark,
 		"polled": a.polled, "extSeen": a.extSeen, "pollError": a.pollErr, "extension": a.short(filepath.Join(a.dir, "chrome-extension")), "extPath": filepath.Join(a.dir, "chrome-extension")}
 	a.mu.Unlock()
 	reply(w, res, nil)

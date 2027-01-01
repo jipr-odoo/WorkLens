@@ -141,11 +141,75 @@ ${S.extSeen ? `<details class="help"><summary>How to set it up in another Chrome
   ];
 };
 
+// How to make a token on GitHub. WorkLens opens no page by itself: you follow the steps.
+const ghAddr = () => 'https://github.com/settings/' + (U.gk == 'classic' ? 'tokens' : 'personal-access-tokens');
+
+const ghDlg = () => {
+  const keep = $('#ghtok')?.value || '',
+    old = U.gk == 'classic',
+    all = U.gw == 'all',
+    seg = (a, l, now) =>
+      `<div class="seg">${l.map(([v, t, s]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v == now}"><b>${t}</b><span>${s}</span></button>`).join('')}</div>`,
+    go = `<li>On GitHub, click your <b>profile picture</b>, then <b>Settings</b>, <b>Developer settings</b>, <b>Personal access tokens</b>, <b>${old ? 'Tokens (classic)' : 'Fine-grained tokens'}</b>.<div class="gad"><code>${ghAddr().slice(8)}</code>${Bi('ghaddr', 'Copy address', '', '', P.copy)}</div></li>`,
+    steps = old
+      ? [
+          'Choose <b>Generate new token</b>, then <b>Generate new token (classic)</b>.',
+          'Write a <b>Note</b>, such as <code>WorkLens</code>, and choose when it expires.',
+          all
+            ? 'Under <b>Select scopes</b>, tick only <b>repo</b>.<div class="note gnote"><b>This scope can also write.</b> GitHub has no read-only classic token for private repositories. WorkLens only reads, but keep the token secret.</div>'
+            : 'Under <b>Select scopes</b>, tick <b>nothing</b>.<div class="gok">Without scopes, the token can only read public information.</div>',
+          'Press <b>Generate token</b> and copy it. GitHub shows it only once.' +
+            (all ? ' If you see <b>Configure SSO</b> next to it, authorize <b>odoo</b> there.' : ''),
+        ]
+      : [
+          'Press <b>Generate new token</b>. Write a name, such as <code>WorkLens</code>, and choose when it expires.',
+          all
+            ? 'Under <b>Resource owner</b>, choose <b>odoo</b>. Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick the ones you review.'
+            : 'Under <b>Repository access</b>, choose <b>Public repositories</b>.',
+          ...(all
+            ? ['Under <b>Permissions</b>, add <b>Pull requests</b> and keep it on <b>Read-only</b>.<div class="gok">This token cannot change anything.</div>']
+            : []),
+          'Press <b>Generate token</b> and copy it.' + (all ? ' The odoo organization may have to approve it before it works for private repositories.' : ''),
+        ];
+  dlg(
+    `<h2>Connect GitHub</h2><h3 class="gh3">Which PRs do you want to read?</h3>${seg(
+      'ghwhat',
+      [
+        ['all', 'All odoo repositories', 'Also enterprise and upgrade'],
+        ['public', 'Community only', 'Public, no extra rights'],
+      ],
+      U.gw,
+    )}<h3 class="gh3">Kind of token</h3>${seg(
+      'ghkind',
+      [
+        ['classic', 'Classic token', 'Simple, no approval of each token'],
+        ['fine', 'Fine-grained token', 'Safest, really read only'],
+      ],
+      U.gk,
+    )}<h3 class="gh3">Steps on GitHub</h3><ol class="gst">${go}${steps.map(s => `<li>${s}</li>`).join('')}</ol><label class="f" for="ghtok">Paste the token here<input type="password" id="ghtok" autocomplete="off" spellcheck="false"></label><p class="mut" style="margin-top:8px">It is saved on this computer, in a file only your user can read. WorkLens only reads from GitHub.</p>${ERR}${buttons('ghsave', 'Connect')}`,
+  );
+  $('#ghtok').value = keep;
+};
+
 Object.assign(A, {
   ghlogin() {
-    dlg(
-      `<h2>Connect GitHub (read only)</h2><ol style="padding-left:20px;margin:10px 0;display:grid;gap:12px"><li>Open GitHub. The form is already filled in.<div class="row" style="margin:8px 0">${B('ghopen', 'All odoo repositories', 'private', 'p')}${B('ghopen', 'Community only', 'public')}</div><span class="mut">For all, choose <b>All repositories</b> or only the ones you review, and check that Pull requests says <b>Read-only</b>. The odoo organization may have to approve it first.</span></li><li>Press <b>Generate token</b> on GitHub and copy it.</li><li><label class="f" for="ghtok">Paste the token here<input type="password" id="ghtok" autocomplete="off" spellcheck="false" ></label><span class="mut">You can also paste a token you already have. If it has write access you see a warning, and WorkLens does not use that access.</span></li></ol><p class="mut">It is saved on this computer in a file only your user can read. Claude's sandbox does not get it.</p>${ERR}${buttons('ghsave', 'Connect')}`,
-    );
+    U.gk = 'classic';
+    U.gw = 'all';
+    $('#ghtok')?.remove(); // never keep an old token
+    ghDlg();
+  },
+  ghkind(v) {
+    U.gk = v;
+    ghDlg();
+    $(`#dlg [data-a=ghkind][data-v=${v}]`).focus();
+  },
+  ghwhat(v) {
+    U.gw = v;
+    ghDlg();
+    $(`#dlg [data-a=ghwhat][data-v=${v}]`).focus();
+  },
+  ghaddr() {
+    act('copy', { text: ghAddr() }, 'Address copied. Paste it in Chrome');
   },
   async ghsave() {
     try {
@@ -156,9 +220,6 @@ Object.assign(A, {
     } catch (e) {
       formErr(e);
     }
-  },
-  ghopen(v) {
-    act('gh-open', { text: v });
   },
   ghcancel() {
     act('gh-cancel');

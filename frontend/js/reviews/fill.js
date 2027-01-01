@@ -40,7 +40,7 @@ ${ok.length > 1 ? `<label class="sk"><input type="checkbox" id="pall" data-c="pa
           .filter(f => f.repo == r)
           .map(
             f =>
-              `<div class="sk"><input type="checkbox" id="p-${f.id}" data-c="pone" value="${f.id}" ${bad[f.id] ? 'disabled' : 'checked'}><div><label for="p-${f.id}"><b class="${SEV[f.severity]}">${E(f.severity)}</b> ${E(f.title)}</label><br><code>${E(f.path)}:${f.startLine && f.startLine < f.line ? f.startLine + '-' : ''}${f.line}</code>${bad[f.id] ? `<br><span class="warn">Not possible here: ${E(bad[f.id])}.</span>` : ''}<details><summary class="mut">Show comment</summary><div class="quote md">${E(f.comment)}</div></details></div></div>`,
+              `<div class="sk"><input type="checkbox" id="p-${f.id}" data-c="pone" value="${f.id}" ${bad[f.id] ? 'disabled' : 'checked'}><div><label for="p-${f.id}">${fno(f)} <b class="${SEV[f.severity]}">${E(f.severity)}</b> ${E(f.title)}</label><br><code>${E(f.path)}:${f.startLine && f.startLine < f.line ? f.startLine + '-' : ''}${f.line}</code>${bad[f.id] ? `<br><span class="warn">Not possible here: ${E(bad[f.id])}.</span>` : ''}<details><summary class="mut">Show comment</summary><div class="quote md">${E(f.comment)}</div></details></div></div>`,
           )
           .join(''),
     )

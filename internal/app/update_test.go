@@ -17,7 +17,7 @@ func TestNewer(t *testing.T) {
 			t.Errorf("newer(%q, %q)", c.x, c.y)
 		}
 	}
-	got := plainNotes("## What's new\r\n- **Fast** `list`\r\n* See [this](https://x.y)\n\nPlain\n**Full Changelog**: https://x")
+	got := plainNotes("**To install, download `worklens_amd64.deb`.** The source code files are only for developers.\n## What's new\r\n- **Fast** `list`\r\n* See [this](https://x.y)\n\nPlain\n**Full Changelog**: https://x")
 	if strings.Join(got, "|") != "Fast list|See this|Plain" {
 		t.Errorf("notes %q", got)
 	}

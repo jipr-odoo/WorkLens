@@ -12,7 +12,7 @@ import (
 // reviewRun is a review that Claude does now, or that just ended. It is not saved,
 // because Claude stops together with WorkLens.
 type reviewRun struct {
-	State string `json:"state"` // busy, asks, paused, done or stopped
+	State string `json:"state"` // busy, login, asks, paused, done or stopped
 	At    int64  `json:"at"`    // Unix milliseconds
 	Took  int64  `json:"took"`
 	Again bool   `json:"again"`
@@ -83,8 +83,8 @@ func (a *App) runNow(name string) (now *reviewRun, changed bool) {
 				if time.Since(time.UnixMilli(r.At)) < 15*time.Second && !a.idle(name) { // it is still starting
 					r.State = "busy"
 				}
-			case talk == "asks":
-				r.State = "asks"
+			case talk == "asks" || talk == "login":
+				r.State = talk
 			default:
 				r.State = "busy"
 			}
@@ -111,7 +111,7 @@ func (a *App) watchReview(name string) {
 	}
 	a.changed()
 	if r != nil && r.State == "asks" {
-		a.notify("Claude asks for permission: "+name, "The review waits. Answer it in the Terminal tab.")
+		a.notify("Claude asks for permission: "+name, "The review waits. Answer it in the Terminal tab.", name, "claude")
 	}
 }
 

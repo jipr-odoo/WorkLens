@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -55,7 +56,7 @@ When a review is finished, also write %[1]s/%[2]s/findings.json with the Write t
 - Write the file again, complete, if your findings change later in the conversation.
 
 Other files that you make for the user, such as pictures, GIFs, videos, notes or tables, go in %[1]s/%[2]s/outputs/, whatever folder the skill names. WorkLens shows them in its Outputs tab.
-`, root, outName, strings.Join(rev.repos(), "|"))
+`+numberWords, root, outName, strings.Join(rev.repos(), "|"))
 	n, err := a.giveEarlier(rev)
 	if err != nil {
 		return "", err
@@ -168,6 +169,9 @@ func (a *App) launch(rev *Review, prompt string, restart bool, ports []int, ui b
 	if a.openTerm(rev.Name) != nil && !restart {
 		return errRunning
 	}
+	if err := a.canClaude(); err != nil {
+		return err
+	}
 	a.dropRun(rev.Name)
 	a.stopClaude(rev.Name)
 	ctx, err := a.context(rev)
@@ -179,6 +183,7 @@ func (a *App) launch(rev *Review, prompt string, restart bool, ports []int, ui b
 	}
 	hosts := slices.Concat(gate.ClaudeHosts, gate.UIHosts)
 	a.setClaudeState(rev.Name, "busy")
+	a.writeNumbers(rev)
 	cl := []string{"claude", "--append-system-prompt", ctx, "--settings", a.stateHooks(),
 		"--allowedTools", "Read", "Grep", "Glob", "Write(./" + outName + "/**)", "Edit(./" + outName + "/**)", "Bash(git -C * diff *)", "Bash(git -C * log *)", "Bash(git -C * show *)",
 		"--", prompt}
@@ -190,11 +195,18 @@ func (a *App) launch(rev *Review, prompt string, restart bool, ports []int, ui b
 
 func (a *App) openClaude(rev *Review, cl, hosts []string, ports []int, ui bool) error {
 	key := rev.Name + "/claude"
+	if err := a.canClaude(); err != nil {
+		return err
+	}
+	if !a.signedIn() {
+		return a.signIn(rev.Name, func() error { return a.openClaude(rev, cl, hosts, ports, ui) })
+	}
 	gw, err := gate.Open(filepath.Join(a.dir, "run", "g"+randHex(4)), hosts, ports, func(p int) int { return a.serverAt(rev, p) })
 	if err != nil {
 		return err
 	}
-	cmd, cleanup, err := a.sandbox(rev, gw, ports, ui, cl)
+	bare := a.bareNow()
+	cmd, cleanup, err := a.claudeCmd(rev, gw, ports, ui, cl)
 	if err != nil {
 		gw.Close()
 		return err
@@ -216,7 +228,9 @@ func (a *App) openClaude(rev *Review, cl, hosts []string, ports []int, ui bool) 
 		return err
 	}
 	t.mu.Lock()
-	t.head = started
+	if t.head, t.bare = started, bare; bare {
+		t.words = a.outside(rev.Name)
+	}
 	t.mu.Unlock()
 	go func() {
 		for {
@@ -233,9 +247,28 @@ func (a *App) openClaude(rev *Review, cl, hosts []string, ports []int, ui bool) 
 	return nil
 }
 
+// claudeCmd runs Claude in the sandbox, or outside it when you chose that.
+func (a *App) claudeCmd(rev *Review, gw *gate.Gate, ports []int, withBase bool, cl []string) (*exec.Cmd, func(), error) {
+	if a.bareNow() {
+		return a.bare(rev, cl)
+	}
+	return a.sandbox(rev, gw, ports, withBase, cl)
+}
+
+// told is a message with the places as this Claude sees them.
+func (t *Term) told(msg string) string {
+	t.mu.Lock()
+	f := t.words
+	t.mu.Unlock()
+	if f == nil {
+		return msg
+	}
+	return f(msg)
+}
+
 // say sends a message to the open Claude, as if you typed it.
 func (t *Term) say(msg string) {
-	_, _ = t.f.Write([]byte(oneLine(msg)))
+	_, _ = t.f.Write([]byte(oneLine(t.told(msg))))
 	time.Sleep(400 * time.Millisecond)
 	_, _ = t.f.Write([]byte("\r"))
 }

@@ -516,6 +516,7 @@ func (a *App) remove(name string, force, dropDB bool) error {
 	if exists(a.reviewDir(name)) {
 		a.toast("The folder " + a.short(a.reviewDir(name)) + " has other files in it, so it was kept")
 	}
+	a.dropTalks(name)
 	for _, d := range []string{a.outDir(name), a.talks(name)} {
 		if err := os.RemoveAll(d); err != nil {
 			return err
@@ -603,7 +604,7 @@ func (a *App) poll() (found int, err error) {
 			})
 			found++
 			if kind != "rebased" {
-				a.notify("Code updated: "+r.Name, fmt.Sprintf("%s #%d has new code. Please check again.", repo, p.Num))
+				a.notify("Code updated: "+r.Name, fmt.Sprintf("%s #%d has new code. Please check again.", repo, p.Num), r.Name, "")
 			}
 		}
 	}

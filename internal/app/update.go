@@ -18,7 +18,7 @@ import (
 
 // New versions of WorkLens itself. Only a release on GitHub counts, not every
 // push. Updating gets that release into the folder WorkLens was built from and
-// runs build.sh there, the same as you do by hand.
+// runs build.sh there, the same as you do by hand. For the .deb see update_deb.go.
 
 const (
 	sourceRepo = "jipr-odoo/WorkLens"
@@ -47,6 +47,7 @@ type upgrade struct {
 	Step    int    `json:"step"` // 0 getting it, 1 building, 2 installing, 3 done
 	Error   string `json:"error"`
 	Log     string `json:"log"`
+	File    string `json:"file"` // the downloaded .deb
 }
 
 var versionRe = regexp.MustCompile(`^(\d{1,6})\.(\d{1,6})\.(\d{1,6})$`)
@@ -74,6 +75,9 @@ func plainNotes(body string) []string {
 	out := []string{}
 	for l := range strings.Lines(body) {
 		l = strings.TrimSpace(l)
+		if strings.Contains(l, "To install, download") { // for people who do not have it yet
+			continue
+		}
 		if l == "" || strings.HasPrefix(l, "#") || strings.HasPrefix(l, "<!--") || strings.Contains(l, "Full Changelog") {
 			continue
 		}
@@ -146,7 +150,7 @@ func (st *Store) update() Update {
 
 // updateState is what the page shows. The caller holds a.mu.
 func (a *App) updateState(u Update) map[string]any {
-	m := map[string]any{"cur": a.files.Version, "next": "", "big": false, "date": u.Last.Date, "notes": u.Last.Notes, "told": u.Told, "auto": !u.Off, "error": a.upErr, "ready": "", "run": nil}
+	m := map[string]any{"cur": a.files.Version, "next": "", "big": false, "date": u.Last.Date, "notes": u.Last.Notes, "told": u.Told, "auto": !u.Off, "error": a.upErr, "ready": "", "run": nil, "deb": a.deb}
 	if newer(u.Last.Version, a.files.Version) {
 		m["next"] = u.Last.Version
 		x, _, _ := strings.Cut(u.Last.Version, ".")
@@ -173,6 +177,9 @@ func (a *App) source() string {
 
 // byHand says why WorkLens cannot update itself here, and what to do instead.
 func (a *App) byHand(v string) (why, cmds string) {
+	if a.deb {
+		return "", ""
+	}
 	d := a.source()
 	if d == "" {
 		return "folder", "git clone " + updateFrom + "\ncd WorkLens\n./build.sh"
@@ -207,7 +214,12 @@ func (a *App) startUpdate() error {
 	a.mu.Unlock()
 	a.changed()
 	go func() {
-		err := safely(func() error { return a.install(ctx, a.source(), v) })
+		err := safely(func() error {
+			if a.deb {
+				return a.installDeb(ctx, v)
+			}
+			return a.install(ctx, a.source(), v)
+		})
 		stop()
 		a.mu.Lock()
 		a.stopUp = nil
@@ -307,6 +319,17 @@ func (a *App) doUpdate(action string, q req) (any, error) {
 		return map[string]string{"why": why, "cmds": cmds}, nil
 	case "update-start":
 		return nil, a.startUpdate()
+	case "update-file":
+		a.mu.Lock()
+		f := ""
+		if a.up != nil {
+			f = a.up.File
+		}
+		a.mu.Unlock()
+		if f == "" || !exists(f) {
+			return nil, errors.New("the file was not downloaded")
+		}
+		return nil, showFile(f)
 	case "update-page":
 		return nil, openChrome(sourcePage + "/releases/tag/v" + v)
 	case "update-told", "update-auto":

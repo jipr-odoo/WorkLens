@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"worklens/internal/github"
 )
 
 // doApp handles the buttons that do not belong to one review: new reviews,
@@ -94,7 +93,7 @@ func (a *App) doApp(action string, q req) (any, error) {
 		}
 		return nil, err
 	case "runbot-sample":
-		a.notifyOpen("Runbot failed: Sample task", "Community Run: this is only an example.", "", "bot")
+		a.notify("Runbot failed: Sample task", "Community Run: this is only an example.", "", "bot", openButton)
 	case "paste":
 		return clipboardText()
 	case "copy":
@@ -147,8 +146,6 @@ func (a *App) doApp(action string, q req) (any, error) {
 		return nil, a.updateSkills(q.Name)
 	case "gh-login":
 		return nil, a.ghConnect(q.Text)
-	case "gh-open":
-		return nil, openChrome(github.TokenPage(q.Text == "private"))
 	case "gh-cancel":
 		return nil, a.ghDisconnect()
 	case "gh-test":
@@ -161,6 +158,15 @@ func (a *App) doApp(action string, q req) (any, error) {
 		err := a.st.edit(func(s *State) error { return setSettings(&s.Settings, q.Settings) })
 		a.changed()
 		return nil, err
+	case "claude-try": // you fixed what was missing; Value: the sandbox, also when you chose to go without
+		err := a.canClaude()
+		if q.Value {
+			err = a.tryBox()
+		}
+		a.changed()
+		return nil, err
+	case "claude-bare": // Value: also the next times
+		return nil, a.setNoBox(q.Value)
 	case "repo-remove":
 		err := a.removeRepo(q.Repo)
 		a.changed()

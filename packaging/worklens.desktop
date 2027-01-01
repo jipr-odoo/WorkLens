@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WorkLens
+Comment=Review Odoo pull requests and develop Odoo tasks
+Exec=worklens
+Icon=worklens
+Terminal=false
+Categories=Development;
+StartupWMClass=worklens

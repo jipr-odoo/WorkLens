@@ -79,6 +79,9 @@ func (a *App) talkState(name string) string {
 	t.mu.Lock()
 	quiet := time.Since(t.last)
 	t.mu.Unlock()
+	if t.signingIn() {
+		return "login"
+	}
 	b, _, _ := a.readOut(name, stateFile)
 	switch s := strings.TrimSpace(string(b)); {
 	case s == "asks":
@@ -134,9 +137,9 @@ func (a *App) watchClaude(rev *Review) {
 	}
 	a.changed()
 	if now == "asks" {
-		a.notify("Claude asks for permission: "+rev.Dev.Title, "Answer it in the Terminal tab.")
+		a.notify("Claude asks for permission: "+rev.Dev.Title, "Answer it in the Terminal tab.", rev.Name, "claude")
 	} else if was == "running" && now == "waiting" && took > 30*time.Second {
-		a.notify("Claude is done: "+rev.Dev.Title, "Look at the task to see what is next.")
+		a.notify("Claude is done: "+rev.Dev.Title, "Look at the task to see what is next.", rev.Name, "")
 	}
 }
 
@@ -163,7 +166,7 @@ func (a *App) devContext(rev *Review) (string, error) {
 - Ask questions through the questions file described when needed, not with a question tool.
 
 You exchange results with WorkLens through files in %[1]s/%[2]s/, which you may write with the Write tool. The developer's screenshots and files for this task are in %[1]s/%[2]s/files/. Other files you make for the developer go in %[1]s/%[2]s/outputs/.
-`, root, outName)
+`+numberWords, root, outName)
 	return b.String(), nil
 }
 
@@ -230,28 +233,35 @@ func (a *App) tell(name, msg string, restart bool, drop ...string) error {
 			return fmt.Errorf("%s has an unfinished rebase. Finish or cancel it first", r)
 		}
 	}
-	if t := a.openTerm(name); t != nil {
-		if !restart {
-			switch a.claudeState(rev) {
-			case "running":
-				return errWorking
-			case "asks":
-				return errors.New("Claude waits for your answer in the terminal first")
-			}
-			if msg == "" {
-				return nil
-			}
-			a.dropResults(name, drop...)
-			a.setClaudeState(name, "busy")
-			t.mu.Lock()
-			t.last = time.Now()
-			t.mu.Unlock()
-			go t.paste(msg)
-			a.changed()
+	t := a.openTerm(name)
+	if t != nil && !restart {
+		switch a.claudeState(rev) {
+		case "running":
+			return errWorking
+		case "login":
+			return errSignIn
+		case "asks":
+			return errors.New("Claude waits for your answer in the terminal first")
+		}
+		if msg == "" {
 			return nil
 		}
+		a.dropResults(name, drop...)
+		a.setClaudeState(name, "busy")
+		t.mu.Lock()
+		t.last = time.Now()
+		t.mu.Unlock()
+		go t.paste(msg)
+		a.changed()
+		return nil
+	}
+	if err := a.canClaude(); err != nil {
+		return err
+	}
+	if t != nil {
 		t.kill()
 	}
+	a.writeNumbers(rev)
 	ctx, err := a.context(rev)
 	if err != nil {
 		return err
@@ -287,7 +297,7 @@ var control = regexp.MustCompile(`[\x00-\x08\x0b-\x1f\x7f]`)
 
 // paste gives a longer message to Claude the way a terminal pastes text.
 func (t *Term) paste(msg string) {
-	_, _ = t.f.Write([]byte("\x1b[200~" + control.ReplaceAllString(msg, "") + "\x1b[201~"))
+	_, _ = t.f.Write([]byte("\x1b[200~" + control.ReplaceAllString(t.told(msg), "") + "\x1b[201~"))
 	time.Sleep(500 * time.Millisecond)
 	_, _ = t.f.Write([]byte("\r"))
 }
@@ -315,7 +325,7 @@ func (a *App) takeDev(rev *Review, file string, b []byte) error {
 			q.Options = append([]string{}, q.Options[:min(len(q.Options), 6)]...)
 		}
 		if len(l) > 0 {
-			a.notify("Claude has questions: "+rev.Dev.Title, "Your answers go into the plan.")
+			a.notify("Claude has questions: "+rev.Dev.Title, "Your answers go into the plan.", name, "plan")
 		}
 		return a.st.editReview(name, func(r *Review) error { r.Dev.Questions, r.Dev.Sent = l, len(l) == 0; r.fill(); return nil })
 	case "plan.json":
@@ -331,7 +341,7 @@ func (a *App) takeDev(rev *Review, file string, b []byte) error {
 			l[i] = cut(l[i], 1500)
 		}
 		if !rev.Dev.Approved {
-			a.notify("The plan is ready: "+rev.Dev.Title, "Claude writes code only after you approve it.")
+			a.notify("The plan is ready: "+rev.Dev.Title, "Claude writes code only after you approve it.", name, "plan")
 		}
 		return a.st.editReview(name, func(r *Review) error {
 			if !r.Dev.Approved {
@@ -366,18 +376,28 @@ func (a *App) takeOwnFindings(rev *Review, b []byte) error {
 	err = a.st.editReview(rev.Name, func(r *Review) error {
 		for _, f := range l { // what you skipped before stays skipped
 			for _, o := range r.Findings {
-				if o.Repo == f.Repo && o.Path == f.Path && strings.EqualFold(o.Title, f.Title) && o.Status == "dismissed" {
+				if o.Repo != f.Repo || o.Path != f.Path || !strings.EqualFold(o.Title, f.Title) {
+					continue
+				}
+				if !slices.ContainsFunc(l, func(x *Finding) bool { return x.Num == o.Num }) {
+					f.Num = o.Num
+				}
+				if o.Status == "dismissed" {
 					f.Status = o.Status
 				}
 			}
 		}
 		r.Findings, r.Loaded = l, true
+		r.number()
 		return nil
 	})
 	if err == nil {
+		if r, e := a.st.review(rev.Name); e == nil {
+			a.writeNumbers(r)
+		}
 		n := openFindings(l)
 		a.toast(fmt.Sprintf("Self review finished: %d open", n))
-		a.notify("Self review finished: "+rev.Dev.Title, fmt.Sprintf("%d to look at", n))
+		a.notify("Self review finished: "+rev.Dev.Title, fmt.Sprintf("%d to look at", n), rev.Name, "self")
 	}
 	return err
 }

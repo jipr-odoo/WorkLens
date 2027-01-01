@@ -21,9 +21,9 @@ const tabs = {
       .map(x =>
         B(
           'f',
-          `<b class="${SEV[x.severity]}">${E(x.severity)}</b> <span class="mut">${x.repo}${x.status != 'open' ? ', ' + x.status : ''}</span><br>${E(x.title)}${runTag(w, x) ? '<br>' + runTag(w, x) : ''}${busyFinding(x) ? `<br><span class="tag">${busyFinding(x)}</span>` : ''}`,
+          `${fno(x)}<b class="${SEV[x.severity]}">${E(x.severity)}</b> <span class="mut">${x.repo}${x.status != 'open' ? ', ' + x.status : ''}</span><br>${E(x.title)}${runTag(w, x) ? '<br>' + runTag(w, x) : ''}${busyFinding(x) ? `<br><span class="tag">${busyFinding(x)}</span>` : ''}`,
           x.id,
-          x.status != 'open' ? 'done' : '',
+          x.status != 'open' ? 'done nf' : 'nf',
           cur(x == f),
         ),
       )
@@ -33,7 +33,7 @@ const tabs = {
 ${
   isPast(f)
     ? pastView(w, f) + '</div>'
-    : `<section><h2>${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
+    : `<section><h2 class="fh">${fno(f, 'lg')}${E(f.title)}</h2><p><code>${E(f.path)}:${f.startLine ? f.startLine + '-' : ''}${f.line}</code>${B('indiff', 'See in full diff', '', 'q')}${Bi('dedfind', 'Open file', '', 'q', P.out, `title="Open this line in ${E(edName())}"`)}</p><p class="mut">Found by ${E(f.skill || 'Claude')} in ${f.repo} #${w.prs[f.repo]?.num}</p>
 ${findBox(w, f)}
 ${f.code?.length && !U.eye ? code(f.code) : ''}
 ${commentBox(w, f)}
@@ -56,22 +56,15 @@ ${c.replies.map(r => `<div class="quote reply"><b>${E(r.by)}</b><br>${E(r.body)}
     `<div class="pane"><div class="row"><h2>Skills used in this review</h2><span class="sp"></span>${B('page', 'Manage skills', 'skills', 'q')}</div>${skillList(w.skills, 'wsk')}<label class="f" style="margin:16px 0 12px" for="extra">Extra instructions for this review (optional)<input type="text" id="extra" placeholder="For example: focus on the refund flow" value="${E(w.extra)}"></label>${runBusy(w) ? againBtn(w) : B('review', 'Run review', '', 'p', w.skills.length ? '' : 'disabled')}${S.skills.some(k => k.ui) ? `<p class="mut" style="margin-top:12px">Skills that need a running Odoo, such as ${E(S.skills.find(k => k.ui).name)}, start from the Outputs tab.</p>` : ''}</div>`,
   terminal(w) {
     const k = termKind(w);
-    return `<div class="row">${termTabs(w)}${k == 'claude' ? '<span class="shield">Runs in a bwrap sandbox</span>' : ''}<span class="sp"></span>${k == 'claude' ? (w.claude == 'running' ? B('stopclaude', 'Stop Claude') : B('review', w.claude ? 'Start Claude again' : 'Run review', '', 'p')) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !w.claude ? '<p class="mut" style="margin-top:14px">Claude has not been started for this review. It can read the PR code and your skills, but not your SSH keys, GitHub login, databases or other files.</p>' : '<div class="xt" data-keep="term"></div>'}`;
+    return `<div class="row">${termTabs(w)}${k == 'claude' ? shieldTag(w, '<span class="shield">Runs in a bwrap sandbox</span>') : ''}<span class="sp"></span>${k == 'claude' ? (w.claude == 'running' ? B('stopclaude', w.login ? 'Cancel' : 'Stop Claude') : B('review', w.claude ? 'Start Claude again' : 'Run review', '', 'p')) : B('ext', 'Open in GNOME Terminal')}</div>${k == 'claude' && !w.claude ? '<p class="mut" style="margin-top:14px">Claude has not been started for this review. It can read the PR code and your skills, but not your SSH keys, GitHub login, databases or other files.</p>' : loginLine(w) + '<div class="xt" data-keep="term"></div>'}`;
   },
   server: w => serverTab(w),
   outs(w) {
-    const k = outSkill(w),
-      url = f => outUrl(w, f.name);
-    const pic = f =>
-      f.kind == 'image'
-        ? `<img src="${url(f)}" alt="" loading="lazy">`
-        : f.kind == 'video'
-          ? `<video src="${url(f)}" preload="metadata" muted></video>`
-          : `<span class="ft">${E(f.name.includes('.') ? f.name.split('.').pop().toUpperCase() : 'FILE')}</span>`;
+    const k = outSkill(w);
     return `<div class="pane"><div class="row"><h2>Outputs</h2><span class="sp"></span>${w.outs.length ? B('outdel', 'Delete all') : ''}${B('outfolder', 'Show the folder')}</div><p class="mut" style="margin:6px 0 12px">Files that your skills make for this review: pictures, GIFs, videos, notes or tables. Findings have their own tab.</p>
 <div class="row"><label for="osk">Skill</label><select id="osk" style="width:auto;max-width:100%">${S.skills.map(x => `<option ${x.name == k?.name ? 'selected' : ''}>${E(x.name)}</option>`).join('')}</select>${B('outrun', 'Run skill', '', 'p', k && !w.job ? '' : 'disabled')}</div>
 <label class="sk" style="border:0"><input type="checkbox" id="osv" ${outServers(w) ? 'checked' : ''}><span>Start two Odoo servers to compare<br><span class="mut">One server with the PR and one with its base branch, for skills that compare before and after. The first start takes a few minutes. Without this, a skill uses your server from the Server tab, if it is running.</span></span></label>
-${w.outs.length ? `<div class="shots">${w.outs.map(f => B('out', pic(f) + E(f.name), f.name)).join('')}</div>` : '<p style="margin-top:16px">No files yet.</p>'}</div>`;
+${w.outs.length ? `<div class="shots">${w.outs.map(f => outTile(w, f)).join('')}</div>` : '<p style="margin-top:16px">No files yet.</p>'}</div>`;
   },
   bot: w => botTabW(w),
   diff: () => '<div data-keep="diff" style="display:contents"></div>',
@@ -112,23 +105,6 @@ Object.assign(A, {
   mark() {
     const c = C(W());
     onW('comment-status', { id: c.id, text: c.status == 'fixed' ? 'left' : 'fixed' });
-  },
-  async out(v) {
-    const f = W().outs.find(x => x.name == v),
-      u = outUrl(W(), v);
-    if (!f) return;
-    let h = '<p style="margin:12px 0">This kind of file opens outside WorkLens. Press Show the folder.</p>';
-    if (f.kind == 'image') h = `<img class="big" src="${u}" alt="${E(v)}">`;
-    if (f.kind == 'video')
-      h = `<video class="big" src="${u}" controls autoplay muted></video><p class="mut">If the video does not play here, open it from the folder.</p>`;
-    if (f.kind == 'text')
-      try {
-        const t = await (await fetch(u)).text();
-        h = `<pre class="big">${E(t.slice(0, 300000))}${t.length > 300000 ? '\n... open the file from the folder to see the rest' : ''}</pre>`;
-      } catch (e) {
-        return toast(e.message, true);
-      }
-    dlg(`<h2>${E(v)}</h2>${h}<div class="row">${B('close', 'Close', '', 'p')}${B('outfolder', 'Show the folder')}${B('outdel', 'Delete file', v)}</div>`, true);
   },
   outfolder() {
     onW('out-folder');

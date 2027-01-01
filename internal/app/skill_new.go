@@ -70,6 +70,12 @@ func (a *App) draftSkill(name, what, text string) error {
 	if err := a.freeSkill(name); err != nil {
 		return err
 	}
+	if err := a.canClaude(); err != nil {
+		return err
+	}
+	if !a.signedIn() {
+		return errors.New("you are not signed in to Claude. Open Claude in a review, or run claude once in a terminal")
+	}
 	ctx, stop := context.WithTimeout(context.Background(), draftWait)
 	err := a.job("", func(step func(string)) error {
 		defer stop()
@@ -122,10 +128,11 @@ Write the complete skill to ./` + outName + `/SKILL.md with the Write tool. That
 - You cannot ask the user anything now. Do not do the skill's work itself; only write the file.`
 }
 
-// writeSkill runs Claude once in the sandbox, without any repository.
+// writeSkill runs Claude once, without any repository.
 func (a *App) writeSkill(ctx context.Context, name, what, text string) (string, error) {
 	clean := func() {
 		_ = os.RemoveAll(a.outDir(draftBox))
+		a.dropTalks(draftBox)
 		_ = os.RemoveAll(a.talks(draftBox))
 	}
 	clean()
@@ -135,7 +142,7 @@ func (a *App) writeSkill(ctx context.Context, name, what, text string) (string, 
 		return "", err
 	}
 	defer gw.Close()
-	c, done, err := a.sandbox(&Review{Name: draftBox}, gw, nil, false, []string{"claude", "-p", "--allowedTools", "Read", "Grep", "Glob",
+	c, done, err := a.claudeCmd(&Review{Name: draftBox}, gw, nil, false, []string{"claude", "-p", "--allowedTools", "Read", "Grep", "Glob",
 		"Write(./" + outName + "/**)", "Edit(./" + outName + "/**)", "--", draftPrompt(name, what, text)})
 	if err != nil {
 		return "", err

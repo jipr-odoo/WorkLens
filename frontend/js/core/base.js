@@ -49,7 +49,7 @@ const cur = b => `aria-current="${!!b}"`;
 
 const plural = (n, w) => `${n} ${w}${n == 1 ? '' : 's'}`;
 
-const UPPER = s => s[0].toUpperCase() + s.slice(1);
+const UPPER = s => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 const time = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 

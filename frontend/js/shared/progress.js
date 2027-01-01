@@ -35,11 +35,17 @@ setInterval(() => {
 
 const runBusy = w => w.run?.state == 'busy';
 
-const runWaits = w => w.run?.state == 'asks' || w.run?.state == 'paused';
+const runWaits = w => w.run?.state == 'asks' || w.run?.state == 'login' || w.run?.state == 'paused';
 
 // for the list on the left
 const runTell = w =>
-  runBusy(w) ? `<span class="rv">${spin('sm')}Claude is reviewing</span>` : w.run?.state == 'asks' ? '<span class="rv warn">Claude has a question</span>' : '';
+  runBusy(w)
+    ? `<span class="rv">${spin('sm')}Claude is reviewing</span>`
+    : w.run?.state == 'asks'
+      ? '<span class="rv warn">Claude has a question</span>'
+      : w.login
+        ? '<span class="rv warn">Sign in to Claude</span>'
+        : '';
 
 const againBtn = w => (runBusy(w) ? `<button class="busy" disabled>${spin()}Reviewing</button>` : runWaits(w) ? '' : B('review', 'Run review again'));
 
@@ -56,6 +62,7 @@ const runLine = w => {
       x.again ? 'Claude is reviewing again' : 'Claude is reviewing',
       `<span class="mut" data-ago="${x.at}">${ago(Date.now() - x.at)}</span>${link('claude', 'Show Claude')}`,
     );
+  if (x.state == 'login') return line('warn', icon(MARK), 'Sign in to Claude to continue', link('claude', 'Open terminal'));
   if (x.state == 'asks') return line('warn', icon(MARK), 'Claude waits for your answer', link('claude', 'Answer it'));
   if (x.state == 'paused') return line('warn', icon(MARK), 'Claude paused, and may wait for you', link('claude', 'Show Claude'));
   if (x.state == 'stopped')

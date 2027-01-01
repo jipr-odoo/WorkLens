@@ -11,7 +11,6 @@ import (
 func findingApp(t *testing.T) *App {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
-	t.Setenv("PATH", t.TempDir()) // no notifications
 	st, err := openStore(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -74,8 +73,24 @@ func TestProof(t *testing.T) {
 	if r, _ = a.st.review("r"); r.Findings[0].Busy != "" {
 		t.Error("still busy after Claude ended")
 	}
-	if a.copyImage("r", "link.png") == nil || a.copyImage("r", "notes.txt") == nil {
-		t.Error("copied something it should not")
+	bin := stubs(t, map[string]string{"xclip": `printf '%s|' "$@" > "$STUB/args"; cat > "$STUB/in"`})
+	_ = os.WriteFile(filepath.Join(out, "a b.gif"), []byte("gif"), 0o600)
+	_ = os.WriteFile(filepath.Join(out, "x.bin"), []byte("x"), 0o600)
+	for file, want := range map[string]string{"one.png": "image/png|x", "a b.gif": "text/uri-list|file://" + strings.ReplaceAll(out, " ", "%20") + "/a%20b.gif\r\n", "two.webm": "text/uri-list|file://" + out + "/two.webm\r\n", "notes.txt": "|x", "../outputs/one.png": "image/png|x"} {
+		if err := a.copyOutput("r", file); err != nil {
+			t.Errorf("%s: %v", file, err)
+		}
+		args, _ := os.ReadFile(bin + "/args")
+		in, _ := os.ReadFile(bin + "/in")
+		_, kind, _ := strings.Cut(string(args), "-t|")
+		if kind = strings.TrimSuffix(kind, "|"); kind+"|"+string(in) != want {
+			t.Errorf("%s: copied %q as %q", file, in, kind)
+		}
+	}
+	for _, file := range []string{"link.png", "x.bin", "gone.png", "../../state.json"} {
+		if a.copyOutput("r", file) == nil {
+			t.Errorf("copied %s", file)
+		}
 	}
 	s := showPrompt(&Review{Port: 8070, DB: "d"}, "b", "f.json", "video", "my-skill", "two\nlines")
 	if !strings.HasPrefix(s, "/my-skill ") || strings.Contains(s, "\n") || !strings.Contains(s, "localhost:8070") {

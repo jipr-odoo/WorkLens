@@ -36,7 +36,7 @@ func (a *App) giveEarlier(rev *Review) (int, error) {
 	l := []map[string]any{}
 	for _, f := range rev.Findings {
 		if f.Status == "open" || f.Status == "posted" {
-			l = append(l, map[string]any{"id": f.ID, "repo": f.Repo, "path": f.Path, "line": f.Line, "severity": f.Severity, "title": f.Title, "comment": f.Comment})
+			l = append(l, map[string]any{"id": f.ID, "number": f.Num, "repo": f.Repo, "path": f.Path, "line": f.Line, "severity": f.Severity, "title": f.Title, "comment": f.Comment})
 		}
 	}
 	b, err := json.MarshalIndent(l, "", " ")
@@ -44,6 +44,22 @@ func (a *App) giveEarlier(rev *Review) (int, error) {
 		return 0, err
 	}
 	return len(l), a.writeOut(rev.Name, earlierFile, b)
+}
+
+// numbersFile tells Claude the numbers that the findings have in the list.
+const numbersFile = "numbers.json"
+
+const numberWords = `
+The user sees the findings with a number. When they name one, as in "check finding 4", look up that number in ./` + outName + `/` + numbersFile + `, which WorkLens keeps up to date. Never put these numbers in the text of a comment.
+`
+
+func (a *App) writeNumbers(rev *Review) {
+	l := []map[string]any{}
+	for _, f := range rev.Findings {
+		l = append(l, map[string]any{"number": f.Num, "id": f.ID, "repo": f.Repo, "path": f.Path, "line": f.Line, "title": f.Title, "status": f.Status})
+	}
+	b, _ := json.MarshalIndent(l, "", " ")
+	_ = a.writeOut(rev.Name, numbersFile, b)
 }
 
 func earlierWords(root string, n int) string {
@@ -86,7 +102,7 @@ func settle(rv *Review, fresh []*Finding, said []verdict, now map[string][]Line)
 			continue
 		}
 		used[o.ID] = true
-		f.ID, f.Run, f.Status, f.Kept = o.ID, o.Run, o.Status, o.Kept
+		f.ID, f.Num, f.Run, f.Status, f.Kept = o.ID, o.Num, o.Run, o.Status, o.Kept
 		if o.Solved != nil { // it is back
 			f.Status = "open"
 		}
@@ -120,6 +136,7 @@ func settle(rv *Review, fresh []*Finding, said []verdict, now map[string][]Line)
 		fresh = append(fresh, o)
 	}
 	rv.Findings = fresh
+	rv.number()
 	return solved
 }
 

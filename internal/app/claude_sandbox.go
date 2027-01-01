@@ -32,12 +32,9 @@ const outName = "worklens-out" // how that folder is called inside the sandbox
 func (a *App) sandbox(rev *Review, gw *gate.Gate, ports []int, withBase bool, claude []string) (*exec.Cmd, func(), error) {
 	bw, err := exec.LookPath("bwrap")
 	if err != nil {
-		return nil, nil, errors.New("bwrap is not installed, and WorkLens never runs Claude without it. Install it with: sudo apt install bubblewrap")
+		return nil, nil, errNoBwrap
 	}
-	bin := filepath.Join(a.home, ".local/bin/claude")
-	if !exists(bin) {
-		return nil, nil, errors.New("Claude Code was not found in ~/.local/bin")
-	}
+	bin := a.claudeBin()
 	root, h := a.st.settings().Root, a.home
 	args := []string{"--clearenv", "--unshare-all", "--die-with-parent", "--hostname", "worklens"}
 	add := func(x ...string) { args = append(args, x...) }
